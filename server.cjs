@@ -5,7 +5,7 @@ const {createPatientDatabase}=require('./patient-database.cjs');
 const {createEventTemplateDatabase}=require('./event-template-database.cjs');
 const {createSheetTemplateDatabase}=require('./sheet-template-database.cjs');
 const {createUpdater}=require('./release-update.cjs');
-const {stageBundle,readManifest}=require('./update-archive.cjs');
+const {stageBundle,readManifest,checkFrontend}=require('./update-archive.cjs');
 function openBrowser(url){const {spawn}=require('node:child_process');const command=process.platform==='win32'?['rundll32',['url.dll,FileProtocolHandler',url]]:process.platform==='darwin'?['open',[url]]:['xdg-open',[url]];const child=spawn(command[0],command[1],{stdio:'ignore',detached:true});child.on('error',()=>console.log('Откройте адрес в браузере вручную: '+url));child.unref();}
 async function createApp(root=__dirname,{dataRoot=root,updater,serving=()=>true}={}){
  const db=createDatabase(dataRoot);await db.init();const patients=createPatientDatabase(dataRoot);await patients.init();const templates=createEventTemplateDatabase(dataRoot);await templates.init();const organization=createOrganizationDatabase(dataRoot);await organization.init();
@@ -96,7 +96,8 @@ async function runManaged({request}={}){
   if(msg?.type==='update-rejected')updater?.rejectInstall();
  });
  try{
-  await fs.access(path.join(__dirname,'dist/index.html'));
+  if(dataRoot!==__dirname)await checkFrontend(__dirname);
+  else await fs.access(path.join(__dirname,'dist/index.html'));
   const version=await readManifest(__dirname);
   updater=createUpdater({version,request,outcome,prepare:(bytes,tag)=>stageBundle(dataRoot,bytes,tag),handoff(stage,tag,sent){
    if(!process.connected)throw new Error('Процесс запуска недоступен.');

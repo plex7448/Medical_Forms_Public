@@ -75,11 +75,11 @@ function edit(fromCurrent){
   const entered=current().filter(row=>!blank(row));
   const reusable=entered.filter(row=>kind==='research'?row.name.trim():row.name.trim()||row.dose.trim()||row.route.trim()||row.note.trim()||row.frequency!==1||row.times.some(Boolean));
   if(reusable.length>kinds[kind].max){report('Слишком много строк для одного шаблона.');return;}
-  initial=reusable.map(rowContent);
+  initial=reusable.map(row=>kind==='research'?{}:{frequency:row.frequency,times:[...row.times]});
  }
  library.hidden=true;form.hidden=false;inputName.value='';container.replaceChildren();
  (initial.length?initial:[{}]).forEach(addRow);
- report('');inputName.focus();
+ report(fromCurrent?'Строки подготовлены. Введите заново только обезличенные названия и другие текстовые поля.':'');inputName.focus();
 }
 function readRows(){
  return [...container.children].map(fieldset=>{

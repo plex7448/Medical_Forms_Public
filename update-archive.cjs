@@ -69,6 +69,29 @@ async function readManifest(root){
  if(obj?.protocol!==1||typeof obj.version!=='string'||!(obj.version===EXPERIMENT||versionPattern.test(obj.version)))throw new Error('Несовместимая версия пакета.');
  return obj.version;
 }
+async function checkFrontend(root){
+ const index=path.join(root,'dist','index.html');
+ const stat=await fs.lstat(index).catch(()=>null);
+ if(!stat?.isFile()||!stat.size||stat.size>2*1024*1024)throw new Error('В пакете нет страницы интерфейса.');
+ const html=(await fs.readFile(index,'utf8')).replace(/<!--[\s\S]*?-->/g,'');
+ const scripts=new Set(),styles=new Set();
+ const attr=(tag,key)=>new RegExp(`\\s${key}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>]+))`,'i').exec(tag)?.slice(1).find(x=>x!==undefined);
+ for(const match of html.matchAll(/<script\b(?:"[^"]*"|'[^']*'|[^'">])*>[\s\S]*?<\/script\s*>|<link\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi)){
+  const tag=match[0].match(/^<(?:script|link)\b(?:"[^"]*"|'[^']*'|[^'">])*>/i)[0];
+  const script=/^<script\b/i.test(tag);
+  if(!script&&!/^stylesheet$/i.test(attr(tag,'rel')||''))continue;
+  const ref=attr(tag,script?'src':'href');
+  if(script&&ref===undefined)continue;
+  const matchRef=/^(?:\.\/|\/dist\/)?([a-z][a-z0-9-]*\.(js|css))$/.exec(ref||'');
+  if(!matchRef||matchRef[2]!== (script?'js':'css'))throw new Error('Недопустимый адрес ресурса интерфейса.');
+  (script?scripts:styles).add(matchRef[1]);
+ }
+ if(!scripts.size||!styles.size)throw new Error('Пакет не содержит ссылки на скрипты и стили интерфейса.');
+ for(const file of [...scripts,...styles]){
+  const resource=await fs.lstat(path.join(root,'dist',file)).catch(()=>null);
+  if(!resource?.isFile()||!resource.size)throw new Error('Отсутствует ресурс интерфейса: '+file);
+ }
+}
 const runtimes={'linux':'runtime/linux-x64/node','win32':'runtime/win-x64/node.exe'};
 async function stageBundle(root,bytes,version){
  const entries=zipEntries(bytes);
@@ -89,7 +112,8 @@ async function stageBundle(root,bytes,version){
    const stat=file&&await fs.lstat(path.join(stage,file)).catch(()=>null);
    if(!stat?.isFile()||!stat.size)throw new Error('Пакет версии неполный или не содержит среду для этой системы.');
   }
+  await checkFrontend(stage);
   return stage;
  }catch(error){await fs.rm(stage,{recursive:true,force:true});throw error;}
 }
-module.exports={stateDir,stageBundle,readManifest,runtimes,STATE};
+module.exports={stateDir,stageBundle,readManifest,checkFrontend,runtimes,STATE};

@@ -114,7 +114,9 @@ with tempfile.TemporaryDirectory(prefix='mss-sheet-templates-browser-') as tmp, 
         expect(dialog.locator('#sheet-template-selection').locator('option')).to_have_count(1)
         dialog.get_by_role('button', name='Сохранить текущие строки').click()
         dialog.locator('#sheet-template-name').fill('Sample studies')
-        assert values(page, '#sheet-template-rows [data-template-field="name"]') == ['Sample study A', 'Sample study B']
+        assert values(page, '#sheet-template-rows [data-template-field="name"]') == ['', '']
+        dialog.locator('[data-template-field="name"]').nth(0).fill('Sample study A')
+        dialog.locator('[data-template-field="name"]').nth(1).fill('Sample study B')
         dialog.get_by_role('button', name='Сохранить шаблон').click()
         expect(dialog.locator('#sheet-template-status')).to_have_text('Шаблон сохранён.')
         dialog.get_by_role('button', name='Применить шаблон').click()
@@ -141,6 +143,32 @@ with tempfile.TemporaryDirectory(prefix='mss-sheet-templates-browser-') as tmp, 
         assert writes == ['/api/sheet-templates']*2 + ['/api/patients']
         raw = json.loads((app/'data/sheet-templates.json').read_bytes())
         assert raw['research'][0]['rows'] == [{'name': 'Sample study A'}, {'name': 'Sample study B'}]
+        page.locator('#patient-quick-event').click()
+        page.locator('#ee-title').fill('Synthetic diary entry')
+        page.locator('#event-editor-form button[type=submit]').click()
+        expect(page.locator('#event-editor-dialog')).not_to_be_visible()
+        page.locator('#diagnosis').fill('Edited after local diary')
+        expect(page.locator('#patient-save-status')).to_contain_text('Сохранено в patients.json')
+        persisted = json.loads(patient_file.read_bytes())['patients'][0]
+        assert persisted['profile']['diagnosis'] == 'Edited after local diary'
+        assert persisted['events'][0]['title'] == 'Synthetic diary entry'
+        page.locator('#open-research-sheet-templates').click()
+        dialog.locator('#sheet-template-selection').select_option(label='Sample studies')
+        dialog.get_by_role('button', name='Применить шаблон').click()
+        replacement = dict(persisted, profile=dict(persisted['profile'], diagnosis='Newer diagnosis'))
+        newer = context.request.post(origin+'/api/patients', headers=HEADERS, data={
+            'operation': 'save-patient', 'patient': replacement, 'expectedRevision': persisted['revision']})
+        assert newer.ok, newer.text()
+        newer_bytes = patient_file.read_bytes()
+        page.locator('#show-department').click()
+        page.on('dialog', lambda d: d.dismiss())
+        page.locator('#ward-refresh').click()
+        expect(page.locator('#ward-status')).to_contain_text('Черновик')
+        page.locator('#ward-back').click()
+        page.locator('#save-patient-forms').click()
+        expect(page.locator('#patient-save-status')).to_contain_text('Карточка изменилась')
+        assert patient_file.read_bytes() == newer_bytes
+        assert len(values(page, study_names)) == 6
         context.close()
     with server(app) as origin:
         page = browser.new_page()
