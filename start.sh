@@ -10,4 +10,4 @@ if [ ! -f "$node_bin" ]; then
   exit 1
 fi
 chmod u+x "$node_bin"
-exec "$node_bin" server.cjs
+exec "$node_bin" update-supervisor.cjs

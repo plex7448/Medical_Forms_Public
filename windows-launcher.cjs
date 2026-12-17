@@ -17,4 +17,4 @@ record('Runtime: '+process.version+'; '+process.platform+'/'+process.arch);
 record('Project: '+__dirname);
 process.on('uncaughtException',e=>{console.error(e.stack||e.message);process.exitCode=1;process.exit(1);});
 process.on('unhandledRejection',e=>{console.error(e?.stack||String(e));process.exitCode=1;process.exit(1);});
-require('./server.cjs').startApp().catch(e=>{console.error(e.message);if(e.cause)console.error(e.cause.message);process.exitCode=1;});
+require('./update-supervisor.cjs').supervise().then(code=>{process.exitCode=code;}).catch(e=>{console.error(e.message);if(e.cause)console.error(e.cause.message);process.exitCode=1;});
