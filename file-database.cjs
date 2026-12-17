@@ -56,4 +56,4 @@ function createOrganizationDatabase(root){
   return {state};
  })};
 }
-module.exports={createDatabase,createOrganizationDatabase};
+module.exports={atomicWrite,createDatabase,createOrganizationDatabase};

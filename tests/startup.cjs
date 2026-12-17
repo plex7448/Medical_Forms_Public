@@ -11,7 +11,7 @@ function launch(root,port){
 (async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'Формы с пробелами ! '));let active,occupied;
  try{
-  for(const name of ['server.cjs','windows-launcher.cjs','file-database.cjs','patient-database.cjs','event-template-database.cjs'])await fs.copyFile(path.join(__dirname,'..',name),path.join(root,name));
+  for(const name of ['server.cjs','windows-launcher.cjs','file-database.cjs','patient-database.cjs','event-template-database.cjs','sheet-template-database.cjs'])await fs.copyFile(path.join(__dirname,'..',name),path.join(root,name));
   await fs.cp(path.join(__dirname,'../dist'),path.join(root,'dist'),{recursive:true});
   for(const name of ['start.cmd','start.bat']){const bytes=await fs.readFile(path.join(__dirname,'..',name));assert(bytes.every(b=>b<128));assert(!bytes.toString().replace(/\r\n/g,'').includes('\n'));assert(bytes.includes(Buffer.from('DisableDelayedExpansion')));assert(bytes.includes(Buffer.from('pushd "%~dp0"')));}
   let run=launch(root,'invalid');let result=await run.done;assert.equal(result.code,1);assert(result.output.includes('Неверный MEDICAL_FORMS_PORT'));assert((await fs.readFile(path.join(root,'startup.log'),'utf8')).includes('Неверный MEDICAL_FORMS_PORT'));

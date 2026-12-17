@@ -2,6 +2,7 @@
 'use strict';
 const M=PatientModel,store=Patients.createStore(),el=id=>document.getElementById(id),esc=escape;
 let state=M.empty(),ready=false,loadError='',wardOpener=null,activeId='',loadingForms=false,formSequence=0,savedSequence=0,saveTimer=null,saving=null;
+let sheetDraft=false;
 let start=Schedule.addDays(today,-2),span=14,expanded=new Set(),foldedWards=new Set(),expandAll=false,patientDraft=null,eventDraft=null,viewPatientId='',viewEventId='',incoming=null,importRevision=0;
 const initialProfile=profile(),globalReagents=new Set(['antiA','antiB','antiD','antiAExpiry','antiBExpiry','antiDExpiry','manufacturer']);
 const getPatient=id=>state.patients.find(p=>p.id===id),getActive=()=>getPatient(activeId),dayText=d=>fmt(d,true),statusText={done:'Выполнено / запись внесена',planned:'Запланировано',cancelled:'Отменено'};
@@ -25,13 +26,14 @@ function options(){
 function applyState(next){state=next;options();if(!el('department-view').hidden)renderTimeline();}
 async function mutate(body){requireReady();const result=await store.mutate(body);applyState(result.state);return result;}
 function collectForms(){const extra={};document.querySelectorAll('[data-extra]').forEach(input=>{if(!globalReagents.has(input.id))extra[input.id]=input.value;});return {medications:rows.map(r=>({...r})),studies:studies.map(s=>({...s})),extra,viewStart,viewLength};}
-function formChanged(){if(loadingForms||!activeId)return;formSequence++;message('Есть изменения · автосохранение…');clearTimeout(saveTimer);saveTimer=setTimeout(()=>flushForms().catch(e=>message(e.message,true)),800);}
-async function flushForms(){
- clearTimeout(saveTimer);if(saving)await saving;if(!activeId||savedSequence===formSequence)return;
+const sheetDraftMessage=()=>message('Черновик из шаблона · для записи нажмите «Сохранить формы»');
+function formChanged(){if(loadingForms||!activeId)return;formSequence++;if(sheetDraft)return;message('Есть изменения · автосохранение…');clearTimeout(saveTimer);saveTimer=setTimeout(()=>flushForms().catch(e=>message(e.message,true)),800);}
+async function flushForms(explicit=false){
+ clearTimeout(saveTimer);if(saving)await saving;if(!activeId||savedSequence===formSequence||sheetDraft&&!explicit)return;
  const p=getActive();if(!p)throw new Error('Выбранный пациент больше не найден. Сохраните заполненную форму как нового пациента.');
  const id=activeId,sequence=formSequence,body={operation:'save-forms',id,expectedRevision:p.revision,profile:profile(),forms:collectForms()};
- saving=mutate(body);try{await saving;if(activeId===id){savedSequence=sequence;if(sequence===formSequence){dirty=false;message('Сохранено в patients.json');}}}catch(e){message('Не сохранено: '+e.message,true);throw e;}finally{saving=null;}
- if(activeId===id&&savedSequence!==formSequence)return flushForms();
+ saving=mutate(body);try{await saving;if(activeId===id){savedSequence=sequence;if(sequence===formSequence){sheetDraft=false;dirty=false;message('Сохранено в patients.json');}else if(sheetDraft)sheetDraftMessage();}}catch(e){message('Не сохранено: '+e.message,true);throw e;}finally{saving=null;}
+ if(activeId===id&&savedSequence!==formSequence&&!sheetDraft)return flushForms();
 }
 function fillEditor(p){
  loadingForms=true;
@@ -43,11 +45,13 @@ function fillEditor(p){
   studyCounter=0;studies=(p?.forms.studies||[]).map(value=>({...newStudy(),...value,initialAssigned:value.assigned}));if(!studies.length)studies.push(newStudy());
   document.querySelectorAll('[data-extra]').forEach(input=>{if(!globalReagents.has(input.id))input.value=p?.forms.extra[input.id]??'';});
   renderRows();renderStudies();updateShared();updateVkFields();refreshFieldHints();if(typeof updateLcarsPatient==='function')updateLcarsPatient();
-  formSequence=savedSequence=0;dirty=false;
+  formSequence=savedSequence=0;sheetDraft=false;dirty=false;
  }finally{loadingForms=false;}
 }
 async function choosePatient(id,showForms=true){
- await flushForms();if(id&&!getPatient(id))throw new Error('Пациент не найден. Обновите базу.');if(!activeId&&dirty&&!confirm('Текущая форма не сохранена в базе. Перейти к другому пациенту?')){options();return;}
+ await flushForms();if(id&&!getPatient(id))throw new Error('Пациент не найден. Обновите базу.');
+ if(sheetDraft&&id===activeId){if(showForms)returnToForms();return;}
+ if((sheetDraft||!activeId&&dirty)&&!confirm('Текущая форма не сохранена в базе. Перейти к другому пациенту?')){options();return;}
  activeId=id;fillEditor(getActive());options();message(id?'Открыт пациент · изменения форм сохраняются автоматически':'Новая форма · сохраните её как пациента');if(showForms)returnToForms();
 }
 function returnToForms(){el('department-view').hidden=true;el('editor').hidden=false;el('result').hidden=true;delete document.body.dataset.appView;document.body.classList.remove('ward-focus-mode');el('ward-focus').setAttribute('aria-pressed','false');el('ward-focus').textContent='Фокус: таймлайн';el('tab-ward').setAttribute('aria-selected','false');selectSheet(activeSheet);}
@@ -56,7 +60,7 @@ async function refresh(){
  if(activeId&&savedSequence!==formSequence){try{await flushForms();}catch(e){if(!confirm('Не удалось сохранить текущие изменения. Обновление загрузит сохранённую карточку вместо текущих полей. Продолжить?'))return;}}
  loadError='';if(!ready){message('Загрузка базы пациентов…');if(!el('department-view').hidden)renderTimeline();}
  let result;try{result=await store.load();}catch(e){loadError=e.message||'Не удалось загрузить базу пациентов.';if(!el('department-view').hidden)renderTimeline();throw e;}
- ready=true;el('ward-status').dataset.loaded='true';applyState(result.state);if(activeId){if(!getActive())activeId='';fillEditor(getActive());options();}message('База пациентов загружена · '+state.patients.length+' '+plural(state.patients.length,['карточка','карточки','карточек']));
+ ready=true;el('ward-status').dataset.loaded='true';applyState(result.state);if(activeId&&(!sheetDraft||!getActive())){if(!getActive())activeId='';fillEditor(getActive());options();}if(sheetDraft)sheetDraftMessage();else message('База пациентов загружена · '+state.patients.length+' '+plural(state.patients.length,['карточка','карточки','карточек']));
 }
 function run(task){return Promise.resolve().then(task).catch(e=>message(e.message,true));}
 function filteredPatients(){
@@ -111,7 +115,7 @@ el('patient-editor-form').onsubmit=e=>{e.preventDefault();submit(e.currentTarget
  const draft=patientDraft;for(const [key,input] of Object.entries(profileInputs))draft.profile[key]=el(input).value;
  const patient={id:draft.id,profile:draft.profile,admission:el('pe-admission').value,discharge:el('pe-discharge').value,notes:el('pe-notes').value,forms:draft.forms};M.patient(patient);
  const result=await mutate({operation:'save-patient',patient,expectedRevision:draft.expectedRevision});close('patient-editor-dialog');
- if(draft.fromForms){activeId=result.patientId;fillEditor(getActive());options();returnToForms();}else if(activeId===draft.id){fillEditor(getActive());}
+ if(draft.fromForms){activeId=result.patientId;fillEditor(getActive());options();returnToForms();}else if(activeId===draft.id&&!sheetDraft){fillEditor(getActive());}
  if(expandAll)expanded.delete(result.patientId);else expanded.add(result.patientId);renderTimeline();message('Пациент сохранён в patients.json');
  });};
 el('event-editor-form').onsubmit=e=>{e.preventDefault();submit(e.currentTarget,'event-editor-error',async()=>{
@@ -138,7 +142,7 @@ for(const id of ['tab-ward','show-department'])el(id).onclick=e=>{const opener=e
  el('ward-back').onclick=()=>{returnToForms();(wardOpener?.getClientRects().length?wardOpener:el('tab-'+activeSheet)).focus();};
 el('ward-new-patient').onclick=el('ward-empty-add').onclick=()=>run(()=>patientEditor());el('patient-from-forms').onclick=()=>run(()=>patientEditor('',true));
 el('patient-quick-event').onclick=()=>run(async()=>{await flushForms();if(!activeId)throw new Error('Сначала выберите пациента из базы или сохраните новую карточку.');eventEditor(activeId);});
-el('patient-select').onchange=e=>{const id=e.target.value;choosePatient(id).catch(error=>{options();message(error.message,true);});};el('save-patient-forms').onclick=()=>run(async()=>{if(!activeId)return patientEditor('',true);if(savedSequence===formSequence)formSequence++;await flushForms();});el('ward-refresh').onclick=()=>run(refresh);
+el('patient-select').onchange=e=>{const id=e.target.value;choosePatient(id).catch(error=>{options();message(error.message,true);});};el('save-patient-forms').onclick=()=>run(async()=>{if(!activeId)return patientEditor('',true);if(savedSequence===formSequence)formSequence++;await flushForms(true);});el('ward-refresh').onclick=()=>run(refresh);
 el('ward-empty-refresh').onclick=()=>run(async()=>{await refresh();if(ready&&!el('department-view').hidden&&document.activeElement===document.body)el('ward-heading-title').focus({preventScroll:true});});
 for(const id of ['ward-search','ward-author'])el(id).addEventListener('input',renderTimeline);
 for(const id of ['ward-filter','ward-presence'])el(id).onchange=renderTimeline;
@@ -157,9 +161,10 @@ el('patient-import-file').onchange=e=>run(async()=>{
 });
 el('patient-import-form').onsubmit=e=>{e.preventDefault();submit(e.currentTarget,'patient-import-error',async()=>{
  const mode=el('patient-import-mode').value;if(mode==='replace'&&!confirm('Заменить все '+state.patients.length+' карточек базой из файла? Перед заменой будет сохранена резервная копия.'))return;
- const r=await mutate({operation:'import',state:incoming,mode,expectedRevision:importRevision});close('patient-import-dialog');incoming=null;if(activeId){if(!getActive())activeId='';fillEditor(getActive());options();}message(r.backup?'Импорт выполнен. Резервная копия: data/'+r.backup:'Импорт выполнен; совпадающие ID сохранены без изменений');
+ const r=await mutate({operation:'import',state:incoming,mode,expectedRevision:importRevision});close('patient-import-dialog');incoming=null;if(activeId&&(!sheetDraft||!getActive())){if(!getActive())activeId='';fillEditor(getActive());options();}message(r.backup?'Импорт выполнен. Резервная копия: data/'+r.backup:'Импорт выполнен; совпадающие ID сохранены без изменений');
  });};
 for(const type of ['input','change'])el('editor').addEventListener(type,e=>{if(e.target.closest('.patient-panel,[role="tabpanel"]')&&e.target.matches('input,textarea,select'))formChanged();});
+el('editor').addEventListener('sheet-template-applied',()=>{sheetDraft=true;clearTimeout(saveTimer);formSequence++;sheetDraftMessage();});
 el('editor').addEventListener('click',e=>{if(e.target.closest('#add,#add-research,[data-delete],[data-delete-study]'))formChanged();});
 window.addEventListener('beforeunload',e=>{if(activeId&&(savedSequence!==formSequence||saving)){e.preventDefault();e.returnValue='';}});
 run(refresh);

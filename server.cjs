@@ -3,9 +3,11 @@ const http=require('node:http'),fs=require('node:fs/promises'),path=require('nod
 const {createDatabase,createOrganizationDatabase}=require('./file-database.cjs');
 const {createPatientDatabase}=require('./patient-database.cjs');
 const {createEventTemplateDatabase}=require('./event-template-database.cjs');
+const {createSheetTemplateDatabase}=require('./sheet-template-database.cjs');
 function openBrowser(url){const {spawn}=require('node:child_process');const command=process.platform==='win32'?['rundll32',['url.dll,FileProtocolHandler',url]]:process.platform==='darwin'?['open',[url]]:['xdg-open',[url]];const child=spawn(command[0],command[1],{stdio:'ignore',detached:true});child.on('error',()=>console.log('Откройте адрес в браузере вручную: '+url));child.unref();}
 async function createApp(root=__dirname){
  const db=createDatabase(root);await db.init();const patients=createPatientDatabase(root);await patients.init();const templates=createEventTemplateDatabase(root);await templates.init();const organization=createOrganizationDatabase(root);await organization.init();
+ const sheetTemplates=createSheetTemplateDatabase(root);await sheetTemplates.init();
  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
  function json(res,status,value){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));}
  const server=http.createServer(async(req,res)=>{try{
@@ -13,6 +15,7 @@ async function createApp(root=__dirname){
   if(req.headers.origin&&!hosts.has(new URL(req.headers.origin).host)){json(res,403,{error:'Запрос из другого приложения отклонён.'});return;}
   const url=new URL(req.url,'http://127.0.0.1:'+port);
   const endpoints={'/api/local-database':[db,8*1024*1024],'/api/patients':[patients,128*1024*1024],'/api/event-templates':[templates,32*1024*1024],'/api/organization':[organization,16*1024]};
+  endpoints['/api/sheet-templates']=[sheetTemplates,8*1024*1024];
   if(Object.hasOwn(endpoints,url.pathname)){
    const [database,limit]=endpoints[url.pathname];
    if(req.headers['x-medical-forms']!=='1'){json(res,403,{error:'Откройте страницу приложения.'});return;}
