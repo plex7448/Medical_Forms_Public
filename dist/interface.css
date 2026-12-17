@@ -73,3 +73,11 @@
  .organization-settings-fields{display:grid;gap:12px;margin:12px 0}
  .organization-settings-fields label{min-width:0}
 }
+
+@media screen {
+ :root[data-theme=paper]{--bg:#f5f0e6;--ink:#392f25;--muted:#67554a;--line:#cfc0aa;--navy:#684931;--teal:#714d31;--basic-surface:#fffdf8;--basic-raised:#ede2d1;--basic-field:#fffefa}
+ :root[data-theme=mint]{--bg:#e7f4ef;--ink:#173b33;--muted:#48665d;--line:#a9cabc;--navy:#235a49;--teal:#21634f;--basic-surface:#f9fefb;--basic-raised:#d7eae2;--basic-field:#fcfffd}
+ :root:is([data-theme=paper],[data-theme=mint]) :is(.topbar,.workspace,.patient-panel,.utility-dialog,.date-picker-dialog,.ward-controls){background:var(--basic-surface)}
+ :root:is([data-theme=paper],[data-theme=mint]) :is(input,textarea,select):enabled{background:var(--basic-field);color:var(--ink)}
+ :root:is([data-theme=paper],[data-theme=mint]) :is(.sheet-tabs button:not(.active),#editor th:not(.today-head,.weekend),#ward-timeline .ward-day-head:not(.ward-current-day,.weekend)){background:var(--basic-raised);color:var(--ink)}
+}

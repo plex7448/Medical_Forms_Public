@@ -176,6 +176,15 @@
     --ink:#e7edf5; --muted:#aebccd; --line:#52627a;
     --teal:#9dc9ff; --navy:#9dc9ff; --eva-amber:#9dc9ff;
   }
+  :root[data-theme=navy] {
+    --bg:#0d192d; --eva-panel:#162942; --eva-raised:#1d3454;
+    --eva-field:#102039; --eva-hover:#243f63; --eva-grid:#3d5373;
+    --ink:#eef5ff; --muted:#b3c5df; --line:#536d91;
+    --teal:#a9d2ff; --navy:#a9d2ff; --eva-amber:#a9d2ff;
+  }
+  [data-theme=navy] .topbar { background:var(--eva-field); }
+  [data-theme=navy] .sheet-tabs .active .lcars-tab-code { border-color:#355577; }
+  [data-theme=navy] #editor .today-head,[data-theme=navy] #ward-timeline th.ward-current-day {background:var(--eva-hover)}
   [data-theme=graphite] .topbar { background:var(--eva-field); }
   [data-theme=graphite] .sheet-tabs .active .lcars-tab-code { border-color:#355577; }
 }

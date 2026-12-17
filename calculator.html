@@ -228,7 +228,21 @@
       --ink:#e7edf5; --paper:#12161d; --card:#1c2430; --line:#52627a;
       --accent:#9dc9ff; --accent-soft:#2a384b; --muted:#aebccd; --focus:#9dc9ff;
     }
-    [data-theme=light] .grid .endpoint { color:#fff; }
+    :root[data-theme=paper] {
+      color-scheme:light;
+      --ink:#392f25; --paper:#f5f0e6; --card:#fffdf8; --line:#baaa92;
+      --accent:#684931; --accent-soft:#ede2d1; --muted:#67554a; --focus:#684931;
+    }
+    :root[data-theme=mint] {
+      color-scheme:light;
+      --ink:#173b33; --paper:#e7f4ef; --card:#f9fefb; --line:#96b9ab;
+      --accent:#235a49; --accent-soft:#d7eae2; --muted:#48665d; --focus:#235a49;
+    }
+    :root[data-theme=navy] {
+      --ink:#eef5ff; --paper:#0d192d; --card:#162942; --line:#536d91;
+      --accent:#a9d2ff; --accent-soft:#243f63; --muted:#b3c5df; --focus:#a9d2ff;
+    }
+    :is([data-theme=light],[data-theme=paper],[data-theme=mint]) .grid .endpoint { color:#fff; }
     body { font-family:'Segoe UI',Arial,sans-serif; padding:24px 12px 40px; }
     header { border-top:2px solid var(--accent); padding-top:14px; }
     h1 { font-size:clamp(21px,4vw,27px); font-weight:750; }
@@ -315,7 +329,7 @@ if (window.parent !== window) {
   window.addEventListener('message', event => {
     if (event.source !== window.parent || event.data?.type !== 'medical-forms-theme') return;
     const theme = event.data.theme;
-    if (theme === 'eva' || theme === 'light' || theme === 'graphite') {
+    if (theme === 'eva' || theme === 'light' || theme === 'graphite' || theme === 'paper' || theme === 'mint' || theme === 'navy') {
       document.documentElement.dataset.theme = theme;
     }
   });

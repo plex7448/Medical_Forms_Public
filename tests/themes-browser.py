@@ -7,7 +7,8 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
 KEY = 'medical-forms-theme'
-COLORS = {'eva': 'rgb(12, 9, 10)', 'light': 'rgb(244, 246, 248)', 'graphite': 'rgb(18, 22, 29)'}
+COLORS = {'eva': 'rgb(12, 9, 10)', 'light': 'rgb(244, 246, 248)', 'graphite': 'rgb(18, 22, 29)',
+          'paper': 'rgb(245, 240, 230)', 'mint': 'rgb(231, 244, 239)', 'navy': 'rgb(13, 25, 45)'}
 
 with tempfile.TemporaryDirectory(prefix='mss-themes-') as tmp:
     app = Path(tmp) / 'app'
@@ -36,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix='mss-themes-') as tmp:
                 picker = page.get_by_label('Оформление')
                 expect(picker).to_be_visible(timeout=2000)
                 expect(picker).to_have_value('eva')
-                expect(picker.locator('option')).to_have_count(3)
+                expect(picker.locator('option')).to_have_count(len(COLORS))
                 page.locator('#tab-research').click()
                 page.locator('.patient-panel summary').click()
                 patient = page.locator('#patient')
@@ -47,6 +48,20 @@ with tempfile.TemporaryDirectory(prefix='mss-themes-') as tmp:
                     expect(page.locator('body')).to_have_css('background-color', color)
                     expect(page.locator('#tab-research')).to_have_attribute('aria-selected', 'true')
                     expect(patient).to_have_value('Тестовый пациент')
+                    if name in ('paper', 'mint'):
+                        background = 'background-color'
+                        expect(page.locator('#age')).to_be_enabled()
+                        enabled = page.locator('#age').evaluate('(el) => getComputedStyle(el).backgroundColor')
+                        page.locator('#birth').evaluate("el => {el.value='1990-03-07'; el.dispatchEvent(new Event('input',{bubbles:true}));}")
+                        expect(page.locator('#age')).to_be_disabled()
+                        expect(page.locator('#age')).not_to_have_css(background, enabled)
+                        page.locator('#birth').evaluate("el => {el.value=''; el.dispatchEvent(new Event('input',{bubbles:true}));}")
+                        page.locator('#tab-medications').click()
+                        page.locator('#view-start').evaluate("el => {el.value='2024-08-05'; el.dispatchEvent(new Event('change',{bubbles:true}));}")
+                        weekday = page.locator('#head th.day-col:not(.weekend):not(.today-head)').first
+                        weekend = page.locator('#head th.day-col.weekend:not(.today-head)').first
+                        assert weekday.evaluate('(el) => getComputedStyle(el).backgroundColor') != weekend.evaluate('(el) => getComputedStyle(el).backgroundColor')
+                        page.locator('#tab-research').click()
                     bounds = picker.bounding_box()
                     assert bounds and bounds['x'] + bounds['width'] <= width
                 page.locator('#tab-calculator').click()
@@ -60,10 +75,10 @@ with tempfile.TemporaryDirectory(prefix='mss-themes-') as tmp:
                     expect(frame.locator('body')).to_have_css('background-color', color)
                     expect(frame.locator('#daysOut')).to_have_text('3')
                 frame.locator('body').evaluate("window.dispatchEvent(new MessageEvent('message', {data:{type:'medical-forms-theme', theme:'light'}, source:window}))")
-                expect(frame.locator('body')).to_have_css('background-color', COLORS['graphite'])
+                expect(frame.locator('body')).to_have_css('background-color', COLORS['navy'])
                 page.reload()
-                expect(picker).to_have_value('graphite')
-                expect(page.locator('body')).to_have_css('background-color', COLORS['graphite'])
+                expect(picker).to_have_value('navy')
+                expect(page.locator('body')).to_have_css('background-color', COLORS['navy'])
                 page.emulate_media(media='print')
                 page.evaluate("dispatchEvent(new Event('beforeprint'))")
                 paper = page.locator('.official-page').first

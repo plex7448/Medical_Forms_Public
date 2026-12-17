@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const key = 'medical-forms-theme';
-  const themes = new Set(['eva', 'light', 'graphite']);
+  const themes = new Set(['eva', 'light', 'graphite', 'paper', 'mint', 'navy']);
   const darkStyle = document.getElementById('dark-theme-style');
   let initial;
   try { initial = localStorage.getItem(key); } catch { /* Storage is optional. */ }
@@ -9,7 +9,7 @@
   function apply(value) {
     const theme = themes.has(value) ? value : 'eva';
     document.documentElement.dataset.theme = theme;
-    darkStyle.media = theme === 'light' ? 'not all' : 'screen';
+    darkStyle.media = ['light', 'paper', 'mint'].includes(theme) ? 'not all' : 'screen';
     return theme;
   }
 
