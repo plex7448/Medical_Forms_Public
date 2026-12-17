@@ -149,9 +149,10 @@ class DateDisplay(unittest.TestCase):
         self.page.locator('#ward-refresh').click()
         set_date(self.page, '#ward-start', DATE)
         self.page.locator('.ward-event').filter(has_text='Тест диапазона').click()
-        expect(self.page.locator('#event-view-body')).to_have_text('Время поступления: 09:05 — 14:30:15', timeout=2000)
+        expect(self.page.locator('#event-view-body')).to_have_text('Время поступления: 09:05 — 14:30', timeout=2000)
         self.assertEqual(self.page.evaluate("WardDocuments.displayAdmissionTime('9:05-2:30 PM')"), '9:05-2:30 PM')
         self.assertEqual(self.page.evaluate("WardDocuments.displayAdmissionTime('около 9:05')"), 'около 9:05')
+        self.assertEqual(self.page.evaluate("WardDocuments.displayAdmissionTime('2:30:15 PM')"), '14:30')
 
     def test_ward_record_shows_local_timestamp_in_24_hour_minutes(self):
         event = self.seed_event()

@@ -17,7 +17,7 @@ function displayAdmissionTime(value){
   const hour=Number(m[1]),period=m[4]?.toUpperCase();
   if(period?(hour<1||hour>12):hour>23)return '';
   const h=period?hour%12+(period==='PM'?12:0):hour;
-  return String(h).padStart(2,'0')+':'+m[2]+(m[3]||'');
+  return String(h).padStart(2,'0')+':'+m[2];
  });
  return times.every(Boolean)?times.join(' — '):value;
 }

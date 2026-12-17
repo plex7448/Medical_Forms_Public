@@ -25,7 +25,7 @@ function render(focusDate){
  const [y,m]=month.split('-').map(Number),first=makeDate(y,m-1,1),offset=(first.getUTCDay()+6)%7,days=makeDate(y,m,0).getUTCDate();
  const title=first.toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'}),today=localToday();
  find('[data-date-month]').textContent=title;
- find('.date-picker-days').innerHTML='<span class="date-picker-blank" aria-hidden="true"></span>'.repeat(offset)+Array.from({length:days},(_,i)=>{const date=month+'-'+String(i+1).padStart(2,'0'),selected=date===target.input.value;return '<button type="button" data-calendar-date="'+date+'" aria-label="'+(i+1)+' '+title+'" aria-pressed="'+selected+'"'+(date===today?' aria-current="date"':'')+(allowed(date)?'':' disabled')+'>'+String(i+1)+'</button>';}).join('');
+ find('.date-picker-days').innerHTML='<span class="date-picker-blank" aria-hidden="true"></span>'.repeat(offset)+Array.from({length:days},(_,i)=>{const date=month+'-'+String(i+1).padStart(2,'0'),selected=date===target.input.value;return '<button type="button" data-calendar-date="'+date+'" aria-label="'+dateText(date)+'" aria-pressed="'+selected+'"'+(date===today?' aria-current="date"':'')+(allowed(date)?'':' disabled')+'>'+String(i+1)+'</button>';}).join('');
  if(focusDate)find('[data-calendar-date="'+focusDate+'"]').focus();
 }
 function open(input){
@@ -123,7 +123,7 @@ function bind(input){
   e.stopPropagation();
   if(!editable())return;
   const value=fromView();
-  if(validate(Boolean(error.textContent),true,value))setValue(value);
+  if(validate(Boolean(error.textContent),true,value)&&value)setValue(value);
  });
  function finish(){
   const value=fromView();

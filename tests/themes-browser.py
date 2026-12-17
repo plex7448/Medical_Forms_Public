@@ -51,8 +51,10 @@ with tempfile.TemporaryDirectory(prefix='mss-themes-') as tmp:
                     assert bounds and bounds['x'] + bounds['width'] <= width
                 page.locator('#tab-calculator').click()
                 frame = page.frame_locator('#calculator-frame')
-                frame.locator('#startInput').fill('2024-02-28')
-                frame.locator('#endInput').fill('2024-03-01')
+                frame.locator('#startInput').fill('28.02.2024')
+                frame.locator('#startInput').press('Tab')
+                frame.locator('#endInput').fill('01.03.2024')
+                frame.locator('#endInput').press('Tab')
                 for name, color in COLORS.items():
                     picker.select_option(name)
                     expect(frame.locator('body')).to_have_css('background-color', color)

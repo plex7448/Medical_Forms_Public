@@ -246,6 +246,10 @@
     color:var(--ink);
   }
   .manual input:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
+  .manual .date-input{width:125px;}
+  .manual .input-error{margin:4px 0 0; font-size:12px; color:var(--ink);}
+  .manual .input-error:empty{display:none;}
+  .manual input:invalid{border-color:var(--accent);}
 
   /* Match the host console without importing assets into the sandbox. */
   @media screen {
@@ -288,15 +292,18 @@
   &lt;div class=&quot;card manual&quot;&gt;
     &lt;div&gt;
       &lt;label for=&quot;startInput&quot;&gt;Дата открытия&lt;/label&gt;
-      &lt;input type=&quot;date&quot; id=&quot;startInput&quot;&gt;
+      &lt;input type=&quot;text&quot; class=&quot;date-input&quot; id=&quot;startInput&quot; placeholder=&quot;ДД.ММ.ГГГГ&quot; aria-describedby=&quot;startError&quot; autocomplete=&quot;off&quot;&gt;
+      &lt;p class=&quot;input-error&quot; id=&quot;startError&quot;&gt;&lt;/p&gt;
     &lt;/div&gt;
     &lt;div&gt;
       &lt;label for=&quot;endInput&quot;&gt;Дата закрытия&lt;/label&gt;
-      &lt;input type=&quot;date&quot; id=&quot;endInput&quot;&gt;
+      &lt;input type=&quot;text&quot; class=&quot;date-input&quot; id=&quot;endInput&quot; placeholder=&quot;ДД.ММ.ГГГГ&quot; aria-describedby=&quot;endError&quot; autocomplete=&quot;off&quot;&gt;
+      &lt;p class=&quot;input-error&quot; id=&quot;endError&quot;&gt;&lt;/p&gt;
     &lt;/div&gt;
     &lt;div&gt;
       &lt;label for=&quot;daysInput&quot;&gt;Количество дней&lt;/label&gt;
-      &lt;input type=&quot;number&quot; id=&quot;daysInput&quot; min=&quot;1&quot; step=&quot;1&quot; style=&quot;width:90px;&quot;&gt;
+      &lt;input type=&quot;number&quot; id=&quot;daysInput&quot; min=&quot;1&quot; step=&quot;1&quot; style=&quot;width:90px;&quot; aria-describedby=&quot;daysError&quot;&gt;
+      &lt;p class=&quot;input-error&quot; id=&quot;daysError&quot;&gt;&lt;/p&gt;
     &lt;/div&gt;
   &lt;/div&gt;
 
@@ -380,13 +387,33 @@ if (window.parent !== window) {
   const startInput=document.getElementById(&#x27;startInput&#x27;);
   const endInput=document.getElementById(&#x27;endInput&#x27;);
   const daysInput=document.getElementById(&#x27;daysInput&#x27;);
+  const manualInputs=[startInput,endInput,daysInput];
+  const prevBtn=document.getElementById(&#x27;prevBtn&#x27;);
+  const nextBtn=document.getElementById(&#x27;nextBtn&#x27;);
 
   function fmt(d){
-    return d.toLocaleDateString(&#x27;ru-RU&#x27;,{day:&#x27;numeric&#x27;,month:&#x27;long&#x27;,year:&#x27;numeric&#x27;});
+    const day=String(d.getDate()).padStart(2,&#x27;0&#x27;), month=String(d.getMonth()+1).padStart(2,&#x27;0&#x27;);
+    return `${day}.${month}.${String(d.getFullYear()).padStart(4,&#x27;0&#x27;)}`;
   }
-  function toISO(d){
-    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,&#x27;0&#x27;), day=String(d.getDate()).padStart(2,&#x27;0&#x27;);
-    return `${y}-${m}-${day}`;
+  function makeDate(year,month,day){
+    const date=new Date(0);
+    date.setHours(0,0,0,0);
+    date.setFullYear(year,month,day);
+    return date;
+  }
+  function parseDate(value){
+    const match=value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    if(!match || match[3]===&#x27;0000&#x27;) return null;
+    const [,day,month,year]=match;
+    const date=makeDate(Number(year),Number(month)-1,Number(day));
+    return fmt(date)===value ? date : null;
+  }
+  function hasValidYear(date){
+    return date.getFullYear()&gt;=1 &amp;&amp; date.getFullYear()&lt;=9999;
+  }
+  function setInputError(input,message){
+    input.setCustomValidity(message);
+    document.getElementById(input.getAttribute(&#x27;aria-describedby&#x27;)).textContent=message;
   }
   function sameDay(a,b){
     return a&amp;&amp;b&amp;&amp;a.getFullYear()===b.getFullYear()&amp;&amp;a.getMonth()===b.getMonth()&amp;&amp;a.getDate()===b.getDate();
@@ -401,9 +428,9 @@ if (window.parent !== window) {
   function renderMonth(monthDate, labelEl, gridEl){
     labelEl.textContent = monthNames[monthDate.getMonth()]+&#x27; &#x27;+monthDate.getFullYear();
     gridEl.innerHTML=&#x27;&#x27;;
-    const first=new Date(monthDate.getFullYear(),monthDate.getMonth(),1);
+    const first=makeDate(monthDate.getFullYear(),monthDate.getMonth(),1);
     const startOffset=(first.getDay()+6)%7;
-    const daysInMonth=new Date(monthDate.getFullYear(),monthDate.getMonth()+1,0).getDate();
+    const daysInMonth=makeDate(monthDate.getFullYear(),monthDate.getMonth()+1,0).getDate();
     const today=new Date();
 
     for(let i=0;i&lt;startOffset;i++){
@@ -413,7 +440,7 @@ if (window.parent !== window) {
       gridEl.appendChild(e);
     }
     for(let day=1; day&lt;=daysInMonth; day++){
-      const d=new Date(monthDate.getFullYear(),monthDate.getMonth(),day);
+      const d=makeDate(monthDate.getFullYear(),monthDate.getMonth(),day);
       const btn=document.createElement(&#x27;button&#x27;);
       btn.textContent=day;
       btn.type=&#x27;button&#x27;;
@@ -435,12 +462,16 @@ if (window.parent !== window) {
   }
 
   function render(){
-    const second=new Date(view.getFullYear(),view.getMonth()+1,1);
+    const second=makeDate(view.getFullYear(),view.getMonth()+1,1);
+    prevBtn.disabled=view.getFullYear()===1 &amp;&amp; view.getMonth()===0;
+    nextBtn.disabled=!hasValidYear(second);
     renderMonth(view, monthLabel0, grid0);
-    renderMonth(second, monthLabel1, grid1);
+    monthLabel1.parentElement.hidden=nextBtn.disabled;
+    if(!nextBtn.disabled) renderMonth(second, monthLabel1, grid1);
   }
 
   function selectDate(d){
+    if(manualInputs.includes(document.activeElement)) document.activeElement.blur();
     if(!start || (start &amp;&amp; end)){
       start=d; end=null;
     } else {
@@ -452,11 +483,14 @@ if (window.parent !== window) {
   }
 
   function syncInputs(){
-    startInput.value = start? toISO(start) : &#x27;&#x27;;
-    endInput.value = end? toISO(end) : &#x27;&#x27;;
+    startInput.value = start? fmt(start) : &#x27;&#x27;;
+    endInput.value = end? fmt(end) : &#x27;&#x27;;
+    setInputError(startInput,&#x27;&#x27;);
+    setInputError(endInput,&#x27;&#x27;);
   }
 
   function updateSummary(){
+    setInputError(daysInput,&#x27;&#x27;);
     startOut.textContent = start? fmt(start) : &#x27;—&#x27;;
     endOut.textContent = end? fmt(end) : (start? &#x27;выберите дату&#x27; : &#x27;—&#x27;);
     if(start &amp;&amp; end){
@@ -471,48 +505,49 @@ if (window.parent !== window) {
     }
   }
 
-  document.getElementById(&#x27;prevBtn&#x27;).addEventListener(&#x27;click&#x27;, ()=&gt;{view.setMonth(view.getMonth()-1); render();});
-  document.getElementById(&#x27;nextBtn&#x27;).addEventListener(&#x27;click&#x27;, ()=&gt;{view.setMonth(view.getMonth()+1); render();});
+  prevBtn.addEventListener(&#x27;click&#x27;, ()=&gt;{view.setMonth(view.getMonth()-1); render();});
+  nextBtn.addEventListener(&#x27;click&#x27;, ()=&gt;{view.setMonth(view.getMonth()+1); render();});
   document.getElementById(&#x27;clearBtn&#x27;).addEventListener(&#x27;click&#x27;, ()=&gt;{start=null; end=null; syncInputs(); render(); updateSummary();});
   document.getElementById(&#x27;todayBtn&#x27;).addEventListener(&#x27;click&#x27;, ()=&gt;{view=new Date(); view.setDate(1); render();});
 
-  startInput.addEventListener(&#x27;change&#x27;, ()=&gt;{
-    if(!startInput.value){ start=null; render(); updateSummary(); return; }
-    if(startInput.value){
-      const [y,m,d]=startInput.value.split(&#x27;-&#x27;).map(Number);
-      start=new Date(y,m-1,d);
-      if(end &amp;&amp; end&lt;start){ const t=start; start=end; end=t; syncInputs(); }
-      view=new Date(start.getFullYear(),start.getMonth(),1);
-      render(); updateSummary();
+  // Commit a focused manual edit on the day click, not on mousedown: the
+  // edit can redraw the calendar and remove the button before click fires.
+  [grid0,grid1].forEach(grid=&gt;grid.addEventListener(&#x27;mousedown&#x27;,event=&gt;{
+    if(event.button===0 &amp;&amp; event.target.matches(&#x27;button&#x27;) &amp;&amp; manualInputs.includes(document.activeElement)){
+      event.preventDefault();
     }
-  });
-  endInput.addEventListener(&#x27;change&#x27;, ()=&gt;{
-    if(!endInput.value){ end=null; render(); updateSummary(); return; }
-    if(endInput.value){
-      const [y,m,d]=endInput.value.split(&#x27;-&#x27;).map(Number);
-      end=new Date(y,m-1,d);
-      if(start &amp;&amp; end&lt;start){ const t=start; start=end; end=t; syncInputs(); }
+  }));
+
+  [startInput,endInput].forEach(input=&gt;{
+    input.addEventListener(&#x27;change&#x27;, ()=&gt;{
+      const date=parseDate(input.value);
+      setInputError(input,input.value &amp;&amp; !date ? &#x27;Некорректная дата (ДД.ММ.ГГГГ)&#x27; : &#x27;&#x27;);
+      if(input===startInput) start=date;
+      else end=date;
+      if(start &amp;&amp; end &amp;&amp; end&lt;start){ [start,end]=[end,start]; syncInputs(); }
+      if(input===startInput &amp;&amp; start) view=makeDate(start.getFullYear(),start.getMonth(),1);
       render(); updateSummary();
-    }
+    });
   });
 
   daysInput.addEventListener(&#x27;change&#x27;, ()=&gt;{
+    setInputError(daysInput,&#x27;&#x27;);
     const n=parseInt(daysInput.value,10);
     if(!n || n&lt;1) return;
-    if(start){
-      end=new Date(start);
-      end.setDate(end.getDate()+n-1);
-    } else if(end){
-      start=new Date(end);
-      start.setDate(start.getDate()-n+1);
-    } else {
-      start=new Date();
-      start.setHours(0,0,0,0);
-      end=new Date(start);
-      end.setDate(end.getDate()+n-1);
+    const backwards=!start &amp;&amp; !!end;
+    const anchor=start || end || new Date();
+    const other=makeDate(anchor.getFullYear(),anchor.getMonth(),anchor.getDate()+(backwards ? 1-n : n-1));
+    if(!hasValidYear(other)){
+      setInputError(daysInput,&#x27;Дата выходит за диапазон 0001–9999.&#x27;);
+      return;
+    }
+    if(backwards) start=other;
+    else {
+      start=makeDate(anchor.getFullYear(),anchor.getMonth(),anchor.getDate());
+      end=other;
     }
     syncInputs();
-    view=new Date(start.getFullYear(),start.getMonth(),1);
+    view=makeDate(start.getFullYear(),start.getMonth(),1);
     render();
     updateSummary();
   });
