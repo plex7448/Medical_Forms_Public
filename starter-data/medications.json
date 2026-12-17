@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "medications": [
+    {
+      "id": "starter-demo-not-a-medication",
+      "name": "ДЕМО — не препарат",
+      "group": "Учебный пример",
+      "dose": "",
+      "route": "",
+      "note": "Только для просмотра справочника. Не использовать в назначениях.",
+      "frequency": 1,
+      "times": [""]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "format": "medical-record-templates",
+  "version": 1,
+  "revision": 0,
+  "categories": [
+    {"id": "starter-blank", "revision": 1, "name": "Стартовые шаблоны", "parentId": ""},
+    {"id": "starter-blank-exams", "revision": 1, "name": "Осмотры", "parentId": "starter-blank"}
+  ],
+  "templates": [
+    {
+      "id": "starter-initial",
+      "revision": 1,
+      "name": "Первичный осмотр — пустая форма",
+      "categoryId": "starter-blank-exams",
+      "kind": "diary",
+      "title": "Первичный осмотр",
+      "body": "",
+      "document": {"type": "initial", "fields": {}}
+    },
+    {
+      "id": "starter-diary",
+      "revision": 1,
+      "name": "Дневник — структура записи",
+      "categoryId": "starter-blank-exams",
+      "kind": "diary",
+      "title": "Дневниковая запись",
+      "body": "Жалобы:\n\nНаблюдения:\n\nДополнительные сведения:",
+      "document": {"type": "diary", "fields": {}}
+    }
+  ]
+}

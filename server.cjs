@@ -11,7 +11,7 @@ async function createApp(root=__dirname,{dataRoot=root,updater,serving=()=>true}
  const db=createDatabase(dataRoot);await db.init();const patients=createPatientDatabase(dataRoot);await patients.init();const templates=createEventTemplateDatabase(dataRoot);await templates.init();const organization=createOrganizationDatabase(dataRoot);await organization.init();
  const sheetTemplates=createSheetTemplateDatabase(dataRoot);await sheetTemplates.init();
  updater??=createUpdater({version:await readManifest(__dirname)});
- const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'};
+ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.zip':'application/zip'};
  function json(res,status,value){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));}
  const server=http.createServer(async(req,res)=>{try{
   const port=server.address().port,hosts=new Set(['127.0.0.1:'+port,'localhost:'+port]);if(!hosts.has(req.headers.host)){json(res,403,{error:'Недопустимый адрес локального сервера.'});return;}
@@ -36,8 +36,12 @@ async function createApp(root=__dirname,{dataRoot=root,updater,serving=()=>true}
   }
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
   let file;if(['/', '/index.html','/dist/index.html'].includes(url.pathname))file=path.join(root,'dist/index.html');else if(url.pathname==='/medication-sheet.html')file=path.join(root,'medication-sheet.html');else{const m=url.pathname.match(/^\/(?:dist\/)?([a-z][a-z0-9-]*\.(?:js|css))$/);if(m)file=path.join(root,'dist',m[1]);}
+  const starterZip='starter-data-v1.zip';
+  const starterDownload=url.pathname==='/'+starterZip||url.pathname==='/dist/'+starterZip;
+  if(starterDownload)file=path.join(root,'dist',starterZip);
   if(!file){res.writeHead(404);res.end('Not found');return;}
   let bytes;try{bytes=await fs.readFile(file);}catch(e){if(e.code==='ENOENT'){res.writeHead(404);res.end('Not found');return;}throw e;}
+  if(starterDownload)res.setHeader('Content-Disposition',`attachment; filename="${starterZip}"`);
   res.writeHead(200,{'Content-Type':mime[path.extname(file)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:bytes);
  }catch(e){const inputError=e instanceof SyntaxError||/Укажите|Неизвестн|Некоррект|Недопустим|Частота|В базе|Проверьте|Время|Файл базы/.test(e.message);json(res,e.status|| (inputError?400:500),{error:e.code?'Не удалось прочитать или записать JSON-файлы. Проверьте права доступа и место на диске.':e.message});}});
  return server;
