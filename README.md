@@ -1,5 +1,7 @@
 # Medical Forms
 
+<img src="assets/medical-forms-icon.png" width="96" height="96" alt="Иконка Medical Forms">
+
 Локальное приложение для медицинских форм, назначений и карточек пациентов. Работает в браузере без облачной учётной записи.
 
 **[Скачать ZIP последней версии](https://github.com/plex7448/Medical_Forms_Public/releases/latest/download/Medical_Forms.zip)** · [Что изменилось в релизе](https://github.com/plex7448/Medical_Forms_Public/releases/latest)

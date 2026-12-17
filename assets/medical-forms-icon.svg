@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Medical Forms</title>
+  <defs>
+    <linearGradient id="ground" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#2b1d22"/>
+      <stop offset="1" stop-color="#100e14"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff5e3"/>
+      <stop offset="1" stop-color="#f3d9b8"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#ground)"/>
+  <rect x="24" y="24" width="464" height="464" rx="104" fill="none" stroke="#5d4143" stroke-width="3"/>
+  <path d="M77 177v-38a64 64 0 0 1 64-64h38m154 362h38a64 64 0 0 0 64-64v-38" fill="none" stroke="#ffaf63" stroke-width="8" stroke-linecap="round"/>
+  <path fill="#68464a" d="M174 143h174a29 29 0 0 1 29 29v198a29 29 0 0 1-29 29H174a29 29 0 0 1-29-29V172a29 29 0 0 1 29-29Z"/>
+  <path fill="url(#paper)" d="M157 111h137l58 58v191a26 26 0 0 1-26 26H157a26 26 0 0 1-26-26V137a26 26 0 0 1 26-26Z"/>
+  <path fill="#d5a77d" d="M294 111v39a19 19 0 0 0 19 19h39Z"/>
+  <rect x="169" y="160" width="106" height="106" rx="26" fill="#291c22"/>
+  <path d="M222 182v62m-31-31h62" stroke="#ffaf63" stroke-width="17" stroke-linecap="round"/>
+  <path d="M179 305h124m-124 35h83" stroke="#805e5c" stroke-width="12" stroke-linecap="round"/>
+</svg>
