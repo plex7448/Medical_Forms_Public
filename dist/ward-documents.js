@@ -5,7 +5,22 @@ const FIELDS={
  complaints:'Жалобы',historyDisease:'Анамнез заболевания',historyLife:'Анамнез жизни',objective:'Объективный статус',localStatus:'Локальный статус',diagnosisReason:'Обоснование диагноза',investigations:'Результаты обследований',examinationPlan:'План обследования',treatmentPlan:'План лечения',headDoctor:'Заведующий отделением',
  diagnosisMain:'Основное заболевание',diagnosisComplications:'Осложнения основного заболевания',diagnosisExternal:'Внешняя причина при травмах, отравлениях',diagnosisComorbid:'Сопутствующие заболевания',diseaseAdditional:'Дополнительные сведения о заболевании',medications:'Постоянно принимаемые лекарственные препараты',implants:'Имплантированные медицинские изделия',additional:'Дополнительные сведения',operationReason:'Обоснование необходимости оперативного вмешательства',indications:'Медицинские показания',plannedOperation:'Планируемое оперативное вмешательство',anaesthesia:'Планируемый вид анестезиологического пособия',consent:'Сведения об информированном согласии',surgeon:'Оперирующий врач, должность, специальность',admissionTime:'Время поступления'};
 const GROUPS={diary:[],initial:['complaints','historyDisease','historyLife','objective','localStatus','diagnosisReason','investigations','examinationPlan','treatmentPlan','headDoctor'],preoperative:['admissionTime','diagnosisMain','diagnosisComplications','diagnosisExternal','diagnosisComorbid','diseaseAdditional','historyLife','medications','implants','objective','localStatus','investigations','additional','operationReason','indications','plannedOperation','anaesthesia','consent','surgeon'],plain:[]};
-const date=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?s.slice(8)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
+const date=s=>root.Schedule.formatDate(s);
+function displayAdmissionTime(value){
+ // This field predates structured time input. Only reformat a complete time or range, never notes.
+ if(!value)return '';
+ const parts=value.split(/\s*[-–—]\s*/);
+ if(parts.length>2)return value;
+ const matches=parts.map(part=>part.trim().match(/^(\d{1,2}):([0-5]\d)(:[0-5]\d)?(?:[ \t]*(AM|PM))?$/i));
+ if(matches.some(m=>!m)||matches.some(m=>Boolean(m[4])!==Boolean(matches[0][4])))return value;
+ const times=matches.map(m=>{
+  const hour=Number(m[1]),period=m[4]?.toUpperCase();
+  if(period?(hour<1||hour>12):hour>23)return '';
+  const h=period?hour%12+(period==='PM'?12:0):hour;
+  return String(h).padStart(2,'0')+':'+m[2]+(m[3]||'');
+ });
+ return times.every(Boolean)?times.join(' — '):value;
+}
 function spec(patient,event){
  const profile=patient.profile||{},d=event.document||{},type=d.type||(event.kind==='diary'?'diary':'plain'),fields=d.fields||{};
  return {type,title:TYPES[type]||TYPES.plain,profile,event,fields,patient,filename:('Осмотр_'+(profile.patient||'пациент')+'_'+(event.date||'')+(event.time?'_'+event.time.replace(':','-'):'')+'.pdf').replace(/[\\/:*?"<>|\x00-\x1f]/g,'_')};
@@ -48,7 +63,7 @@ async function generate(patient,event){
  field('Пациент',p.patient+(p.birth?', '+date(p.birth)+' г. р.':''));
  if(p.record||p.ward)paragraph([p.record?'Медицинская карта № '+p.record:'',p.ward?'Палата '+p.ward:''].filter(Boolean).join(' · '),{gap:6});
  if(s.type==='preoperative'){
-  field('Дата и время поступления',date(patient.admission)+(f.admissionTime?' '+f.admissionTime:''));
+  field('Дата и время поступления',[date(patient.admission),displayAdmissionTime(f.admissionTime)].filter(Boolean).join(' '));
   paragraph('Диагноз',{boldText:true,gap:1});section('Основное заболевание','diagnosisMain',p.diagnosis);section('Осложнения основного заболевания','diagnosisComplications');section('Внешняя причина при травмах, отравлениях','diagnosisExternal');section('Сопутствующие заболевания','diagnosisComorbid');section('Дополнительные сведения о заболевании','diseaseAdditional');
   section('Особенности анамнеза','historyLife');field('Аллергические реакции и непереносимость',p.allergy);section('Постоянный приём лекарственных препаратов','medications');section('Наличие имплантированных медицинских изделий','implants');section('Физикальное исследование','objective');section('Локальный статус','localStatus');section('Результаты медицинского исследования','investigations');section('Дополнительные сведения','additional');section('Обоснование необходимости проведения операции','operationReason');section('Медицинские показания','indications');section('Планируемое оперативное вмешательство','plannedOperation',patient.forms?.extra?.operation);section('Планируемый вид анестезиологического пособия','anaesthesia');section('Сведения об информированном согласии','consent');
   if(ev.body)field('Дополнительный текст записи',ev.body);sign('Оперирующий врач',f.surgeon||ev.author||p.doctor);
@@ -62,5 +77,5 @@ async function generate(patient,event){
  if(unsupported.size)throw new Error('В тексте есть символы, которых нет в шрифте PDF: '+[...unsupported].join(' ')+' . Замените их и повторите.');
  return {bytes:await doc.save(),filename:s.filename,pages:pages.length,title:s.title};
 }
-root.WardDocuments={TYPES,FIELDS,GROUPS,spec,generate};
+root.WardDocuments={TYPES,FIELDS,GROUPS,spec,generate,displayAdmissionTime};
 })(typeof globalThis!=='undefined'?globalThis:this);

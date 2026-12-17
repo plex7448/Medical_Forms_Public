@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const S=root.Schedule, escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-const date=s=>S.validDate(s)?s.slice(8)+'.'+s.slice(5,7)+'.'+s.slice(0,4):'';
+const date=S.formatDate;
 const requests=['issue','prolong','duplicate','past'];
 const dateKeys=['vkHospitalFrom','vkHospitalTo','vkLeaveStart','vkPrimaryFrom','vkPreviousDate'];
 function values(p,f){const v=root.ExtraForms.fieldValues(p,f);

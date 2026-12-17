@@ -44,12 +44,24 @@ for cell in body.xpath('.//w:tc',namespaces=ns):
    node.set(q('val'),'16')
 # Leave space for a multiline allergy and keep the signature row on the same page.
 for table in body.findall('w:tbl',ns):
+ # Redistribute the existing date-grid width so the last column can also hold DD.MM.YYYY.
+ grid=table.findall('w:tblGrid/w:gridCol',ns)
+ if len(grid)==17:
+  day_grid=grid[3:]
+  day_width,remainder=divmod(sum(int(col.get(q('w'))) for col in day_grid),len(day_grid))
+  widths=[day_width+int(i<remainder) for i in range(len(day_grid))]
+  for col,width in zip(day_grid,widths):col.set(q('w'),str(width))
+  for row in table.findall('w:tr',ns):
+   cells=row.findall('w:tc',ns)
+   if len(cells)==len(grid):
+    for cell,width in zip(cells[3:],widths):cell.find('w:tcPr/w:tcW',ns).set(q('w'),str(width))
  for cell in table.findall('.//w:tc',ns):
   cp=cell.find('w:tcPr',ns)
   if cp is None:cp=E.Element(q('tcPr'));cell.insert(0,cp)
   mar=cp.find('w:tcMar',ns)
   if mar is None:mar=E.SubElement(cp,q('tcMar'))
-  for side in ['top','bottom']:
+  is_date=any(re.fullmatch(r'@@DAY_\d+@@',text) for text in cell.xpath('.//w:t/text()',namespaces=ns))
+  for side in ['top','bottom']+(['left','right'] if is_date else []):
    node=mar.find('w:'+side,ns)
    if node is None:node=E.SubElement(mar,q(side))
    node.set(q('w'),'0');node.set(q('type'),'dxa')
@@ -74,7 +86,7 @@ for table in body.findall('w:tbl',ns):
     for key in ['sz','szCs']:
      node=rp.find('w:'+key,ns)
      if node is None:node=E.SubElement(rp,q(key))
-     node.set(q('val'),'14' if re.search(r'@@DAY_\d+@@',texts) else '16')
+     node.set(q('val'),'13' if re.search(r'@@DAY_\d+@@',texts) else '16')
 data['sheet']=''.join(E.tostring(el,encoding='unicode') for el in body if el.tag!=q('sectPr'))
 path.write_text('globalThis.DocxTemplate='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
 print('Appointment DOCX: separate allergy/regime/diet and complete cancellation heading.')
