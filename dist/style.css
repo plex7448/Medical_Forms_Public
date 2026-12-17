@@ -28,6 +28,13 @@
 
 .vk-page .official-page-content{padding:7.3mm 2.3mm 7.3mm 17.3mm;box-sizing:border-box}
 
+/* Only the fixed-format text fields are visible; backing inputs keep the app's native values. */
+input.temporal-value{display:none!important}
+.time-entry-control{display:block;min-width:0}
+.temporal-entry{font-variant-numeric:tabular-nums}
+.temporal-entry[aria-invalid=true]{outline:1px solid var(--eva-red,#9c2734)}
+@media print{.date-picker-control.screen-only{display:none!important}}
+
 .official-allergy-label{font-size:calc(9pt * var(--page-scale,1));line-height:1.15}.official-allergy-value{overflow-wrap:anywhere}.official-regime{display:flex;flex-wrap:wrap;gap:0 12mm;margin-bottom:.5mm}.official-regime>div{min-width:0;overflow-wrap:anywhere}
 
 .date-picker-control{display:flex;position:relative;align-items:stretch;gap:4px;width:100%;margin-top:5px}.date-picker-control input{min-width:0;width:100%;margin-top:0}.date-picker-control input::-webkit-calendar-picker-indicator{display:none}.date-picker-open{flex:0 0 38px;padding:4px;font-size:22px;line-height:1;color:var(--teal)}.date-picker-dialog{width:min(390px,calc(100vw - 32px));padding:18px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}.date-picker-dialog::backdrop{background:#0e344844}.date-picker-heading,.date-picker-nav,.date-picker-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}.date-picker-heading h2{font-size:19px;margin:0}.date-picker-heading button{padding:3px 12px;font-size:24px}.date-picker-nav{margin:14px 0 8px}.date-picker-nav button{padding:3px 14px;font-size:24px}.date-picker-nav strong{text-transform:capitalize}.date-picker-weekdays,.date-picker-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.date-picker-weekdays span{text-align:center;color:var(--muted);font-size:13px;padding:5px 0}.date-picker-days button{padding:6px 0;min-height:38px;font-size:14px;border-color:transparent}.date-picker-days button[aria-current=date]{border-color:var(--teal)}.date-picker-days button[aria-pressed=true]{background:var(--navy);color:white}.date-picker-days button:disabled{opacity:.35;cursor:default}.date-picker-manual{display:flex;align-items:end;gap:8px;margin:16px 0 0}.date-picker-manual label{flex:1;min-width:0}.date-picker-manual button{font-size:14px;padding:9px}.date-picker-error{font-size:13px;color:#9c2734;min-height:20px;margin:5px 0}.date-picker-footer button{font-size:14px}.date-picker-control:focus-within{outline-offset:2px}@media print{.date-picker-dialog{display:none!important}}
