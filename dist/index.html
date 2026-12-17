@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Заполнение медицинских форм с общими данными пациента и отдельной печатью."><title>Медицинские формы</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='0' fill='%23150f11'/%3E%3Cpath d='M18 10h4v8h8v4h-8v8h-4v-8h-8v-4h8z' fill='%23ffab55'/%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="interface.css"><link rel="stylesheet" href="ward.css"><style id="calculator-layout">body.calculator-mode .patient-context,body.calculator-mode .patient-panel,body.calculator-mode .page-heading .output-actions,body.calculator-mode #database-status,body.calculator-mode #editor>footer{display:none!important}#calculator-panel iframe{display:block;width:100%;height:1050px;border:0;border-radius:12px;background:#f6f4ee} @media(max-width:620px){#calculator-panel iframe{height:1400px}} @media print{body.calculator-mode #result,body.calculator-mode #print-patient{display:none!important}}</style><link rel="stylesheet" href="evangelion.css" id="dark-theme-style"><script src="theme-ui.js"></script><style id="print-page-style"></style></head>
+<body><header class="topbar"><div class="brand"><span class="brandmark" aria-hidden="true">+</span><div>Медицинские формы<small>Назначения и документы пациента</small></div></div><div class="topbar-actions"><label class="theme-picker" hidden>Оформление <select id="theme-select"><option value="eva">Evangelion</option><option value="light">Светлая</option><option value="graphite">Графит</option></select></label><div class="connection-status"><span aria-hidden="true"></span>Локальный режим</div></div></header>
+<main><div id="editor"><aside class="lcars-sidebar" aria-label="Разделы приложения"><div class="sheet-tabs" role="tablist" aria-label="Медицинские формы" aria-orientation="vertical"><button id="tab-medications" class="active" role="tab" aria-selected="true" aria-controls="medications-panel" tabindex="0"><span class="lcars-tab-code" aria-hidden="true">01</span><span class="lcars-tab-label">Препараты<small>ПЛАН НАЗНАЧЕНИЙ</small></span></button><button id="tab-research" role="tab" aria-selected="false" aria-controls="research-panel" tabindex="-1"><span class="lcars-tab-code" aria-hidden="true">02</span><span class="lcars-tab-label">Исследования<small>ДИАГНОСТИКА</small></span></button><button id="tab-consent" role="tab" aria-selected="false" aria-controls="consent-panel" tabindex="-1"><span class="lcars-tab-code" aria-hidden="true">03</span><span class="lcars-tab-label">ИДС на операцию<small>СОГЛАСИЕ</small></span></button><button id="tab-blood" role="tab" aria-selected="false" aria-controls="blood-panel" tabindex="-1"><span class="lcars-tab-code" aria-hidden="true">04</span><span class="lcars-tab-label">Группа крови<small>ЛАБОРАТОРИЯ</small></span></button><button id="tab-vk" role="tab" aria-selected="false" aria-controls="vk-panel" tabindex="-1"><span class="lcars-tab-code" aria-hidden="true">05</span><span class="lcars-tab-label">Врачебная комиссия<small>ДОКУМЕНТЫ</small></span></button><button id="tab-ward" role="tab" aria-selected="false" aria-controls="department-view" tabindex="0"><span class="lcars-tab-code" aria-hidden="true">06</span><span class="lcars-tab-label">Отделение<small>ПАЦИЕНТЫ / ТАЙМЛАЙН</small></span></button><button id="tab-calculator" role="tab" aria-selected="false" aria-controls="calculator-panel" tabindex="-1"><span class="lcars-tab-code" aria-hidden="true">07</span><span class="lcars-tab-label">Калькулятор<small>ДНИ НЕТРУДОСПОСОБНОСТИ</small></span></button></div></aside><div class="page-heading"><div><div class="eyebrow">МЕДИЦИНСКИЕ ФОРМЫ</div><h1 id="lcars-section-title">Лист назначений</h1><p class="lcars-section-description" id="lcars-section-description">Препараты, дозировки и расписание приёмов</p></div><div class="output-actions"><button id="open-scales">Клинические шкалы</button><button id="open-catalog">Справочник препаратов</button><button id="download-docx">Скачать DOCX</button><button class="primary" id="print">Сформировать назначения</button></div></div>
+<section class="patient-context" aria-label="Пациент в формах"><label>Пациент из базы<select id="patient-select"><option value="">Не выбран — новая форма</option></select></label><div class="patient-context-actions"><button id="save-patient-forms">Сохранить формы</button><button id="patient-from-forms">Новый пациент</button><button id="patient-quick-event">＋ Дневник</button><button id="show-department">Отделение ↗</button></div><span id="patient-save-status" role="status">Загрузка базы пациентов…</span></section><details class="patient-panel"><summary>Общие данные пациента <span id="lcars-patient-summary">Заполните один раз — используются во всех формах</span></summary><div class="patient-grid"><label class="wide">Фамилия, имя, отчество<input id="patient" placeholder="Введите ФИО" autocomplete="off"></label><label>Дата рождения<input id="birth" type="date"></label><label>Возраст без даты рождения<input id="age" type="number" min="0" max="150" placeholder="Рассчитывается из даты рождения"><small id="calculated-age"></small></label><label>№ медицинской карты<input id="record"></label><label>Палата<input id="ward"></label><label class="wide">Отделение<input id="department"></label><label class="wide">Адрес проживания<input id="address"></label><label class="wide">Лечащий врач<input id="doctor" placeholder="ФИО"></label><label>Дата документа<input id="documentDate" type="date"></label><label class="wide">Медицинская организация<input id="institution" maxlength="300"></label><label class="wide">Адрес медицинской организации<input id="institutionAddress" maxlength="500"></label><div class="wide organization-actions"><button id="open-organization" type="button" disabled>Общие реквизиты организации</button><span id="organization-status" role="status">Загрузка реквизитов…</span></div><label class="wide">Диагноз<input id="diagnosis"></label><label class="wide">Аллергия и непереносимость<input id="allergy"></label><label>Режим<input id="regime"></label><label>Диета<input id="diet"></label><label class="wide">Место работы<input id="workplace"></label><label>Профессия<input id="profession"></label><label>СНИЛС<input id="snils"></label><label>Телефон врача<input id="doctorPhone" type="tel"></label></div><p id="field-hint-note" class="field-hint-note">Светлым фоном отмечены поля для выбранной формы.</p></details>
+<div id="print-patient" class="print-only"></div>
+
+<div id="medications-panel" role="tabpanel" aria-labelledby="tab-medications"><section class="workspace" aria-label="Интерактивный лист назначений"><div class="toolbar"><div class="range-controls"><label>Первый день листа<input id="view-start" type="date" required></label><label>Дней на листе<select id="view-length"><option value="7">7 дней</option><option value="14" selected>14 дней</option></select></label><div class="paging"><button id="prev" aria-label="Предыдущий период" title="Предыдущий период">‹</button><button id="next" aria-label="Следующий период" title="Следующий период">›</button></div></div><div class="period-summary"><strong id="period"></strong><span id="stats">Нет заполненных назначений</span></div></div>
+<div class="table-note"><span><b>План приёмов</b> · даты и время заполняются автоматически</span><span>В день отмены приёмы не ставятся</span></div>
+<div class="table-scroll" tabindex="0" aria-label="Таблица назначений, прокручивается по горизонтали"><table id="sheet"><caption class="sr-only">Препараты, даты назначения и отмены, запланированное время приёмов по дням</caption><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<div class="sheet-bottom"><button id="add" class="add-button"><span aria-hidden="true">＋</span> Добавить препарат</button><span>Дата отмены не указана — приёмы продолжаются</span></div></section>
+<div class="instructions"><span class="step"><b>1</b> Введите препарат и дозировку</span><span class="step"><b>2</b> Выберите даты</span><span class="step"><b>3</b> Укажите число приёмов и время</span></div>
+</div><section id="research-panel" class="workspace" role="tabpanel" aria-labelledby="tab-research" hidden><div class="research-heading"><div><h2>Назначения исследований</h2><p>Вторая страница исходного листа</p></div><span id="research-count">Нет заполненных исследований</span></div><div class="table-note"><span>Укажите исследование и дату назначения</span><span>Дату и время выполнения заполняйте после исследования</span></div><div class="research-table-scroll"><table class="research-editor-table"><caption class="sr-only">Исследования и медицинские вмешательства</caption><thead><tr><th>Исследование / вмешательство</th><th>Дата назначения</th><th>Назначивший врач</th><th>Дата и время выполнения</th><th>Ответственный за выполнение</th></tr></thead><tbody id="research-rows"></tbody></table></div><div class="sheet-bottom"><button id="add-research" class="add-button"><span aria-hidden="true">＋</span> Добавить исследование</button><span>ФИО переносятся в документ; подписи ставятся вручную</span></div></section>
+
+<section id="consent-panel" class="workspace extra-panel" role="tabpanel" aria-labelledby="tab-consent" hidden><div class="research-heading"><div><h2>ИДС на операцию</h2><p>Отдельный документ по вашему шаблону · A4, книжная ориентация</p></div></div><div class="shared-summary" data-shared-summary></div><div class="extra-grid">
+<label class="wide">Операция<textarea id="operation" data-extra="consent" rows="2" placeholder="Наименование оперативного вмешательства"></textarea></label>
+<label>Переливание крови<select id="transfusionChoice" data-extra="consent"><option value="">Не заполнено</option><option value="yes">Даю согласие</option><option value="no">Не даю согласия</option></select></label>
+<label>Запись хода операции<select id="recordingChoice" data-extra="consent"><option value="">Не заполнено</option><option value="yes">Согласен / согласна</option><option value="no">Не согласен / не согласна</option></select></label>
+</div><details class="representative-editor"><summary>Представитель — при необходимости</summary><p>Поля раздела для несовершеннолетнего или недееспособного пациента заполняются вручную.</p><div class="extra-grid"><label class="wide">ФИО представителя<input id="repName" data-extra="consent"></label><label>Дата рождения представителя<input id="repBirth" type="date" data-extra="consent"></label><label class="wide">Паспортные данные для раздела представителя<textarea id="repPassport" data-extra="consent" rows="2"></textarea></label></div></details><div class="sheet-bottom"><button class="primary" data-generate="consent">Сформировать ИДС</button><span>Выбор согласия не проставляется автоматически. Подпись — на распечатанном бланке.</span></div></section>
+<section id="blood-panel" class="workspace extra-panel" role="tabpanel" aria-labelledby="tab-blood" hidden><div class="research-heading"><div><h2>Определение группы крови и резус-принадлежности</h2><p>Отдельный документ по вашему шаблону · два одинаковых экземпляра на A4, альбомная ориентация</p></div></div><div class="shared-summary" data-shared-summary></div><div class="extra-grid">
+<label class="wide">Гемотрансфузионный анамнез<textarea id="transfusionHistory" data-extra="blood" rows="2" placeholder="Анамнез / нуждается ли в гемотрансфузии"></textarea></label>
+<label>Группа крови<select id="bloodGroup" data-extra="blood"><option value="">Не заполнено</option><option>0 (I)</option><option>A (II)</option><option>B (III)</option><option>AB (IV)</option></select></label><label>Резус-принадлежность<select id="rh" data-extra="blood"><option value="">Не заполнено</option><option>Rh-полож</option><option>Rh-отриц</option></select></label>
+<div class="wide reagent-actions"><button id="save-reagents" type="button">Сохранить цоликлоны</button><button id="restore-reagents" type="button">Подставить сохранённые</button><span id="reagents-status" role="status">Сохранённые значения подставляются при открытии формы.</span></div><label>Анти-А: № / серия<input id="antiA" data-extra="blood"></label><label>Анти-А: срок годности<input id="antiAExpiry" type="date" data-extra="blood"></label>
+<label>Анти-В: № / серия<input id="antiB" data-extra="blood"></label><label>Анти-В: срок годности<input id="antiBExpiry" type="date" data-extra="blood"></label>
+<label>Анти-Д Супер: № / серия<input id="antiD" data-extra="blood"></label><label>Анти-Д Супер: срок годности<input id="antiDExpiry" type="date" data-extra="blood"></label><label class="wide">Производитель<input id="manufacturer" data-extra="blood"></label>
+</div><details class="representative-editor"><summary>Результат подтверждающей лаборатории — после выполнения</summary><div class="extra-grid"><label>Пробирка №<input id="tube" data-extra="blood"></label><label>Группа крови (АВО)<input id="labGroup" data-extra="blood"></label><label>Резус-принадлежность (D)<input id="labRh" data-extra="blood"></label><label class="wide">Фенотип эритроцитов<input id="phenotype" data-extra="blood"></label><label class="wide">Аллоантитела к антигенам эритроцитов<input id="antibodies" data-extra="blood"></label><label class="wide">Примечание<textarea id="labNote" data-extra="blood" rows="2"></textarea></label><label>Дата результата<input id="labDate" type="date" data-extra="blood"></label></div></details><div class="sheet-bottom"><button class="primary" data-generate="blood">Сформировать направление</button><span>Результаты и подписи не заполняются автоматически.</span></div></section>
+<section id="vk-panel" class="workspace extra-panel" role="tabpanel" aria-labelledby="tab-vk" hidden><div class="research-heading"><div><h2>Представление на врачебную комиссию</h2><p>Работающий пациент · отдельный документ по вашему шаблону · A4, книжная ориентация</p></div></div><div class="shared-summary" data-shared-summary></div><div class="extra-grid">
+<label>Всего дней нетрудоспособности<input id="vkDays" type="number" min="0" max="36500" step="1" data-extra="vk"></label>
+<label>В стационаре с<input id="vkHospitalFrom" type="date" data-extra="vk"></label><label>В стационаре по<input id="vkHospitalTo" type="date" data-extra="vk"></label><label>Освобождение от работы с<input id="vkLeaveStart" type="date" data-extra="vk"></label>
+<label>Первичный ЛН с<input id="vkPrimaryFrom" type="date" data-extra="vk"></label><label class="wide">Где выдан первичный ЛН<input id="vkPrimaryIssuer" data-extra="vk" placeholder="Если выдан амбулаторно или в другом ЛПУ"></label><label>Предыдущая ВК — дата<input id="vkPreviousDate" type="date" data-extra="vk"></label>
+<label class="wide">Жалобы на момент направления<textarea id="vkComplaints" data-extra="vk" rows="2"></textarea></label><label class="wide">Объективные данные<textarea id="vkObjective" data-extra="vk" rows="2" placeholder="Состояние и результаты осмотра"></textarea></label>
+<label>Трудоспособность<select id="vkCapacity" data-extra="vk"><option value="">Не заполнено</option><option>Нетрудоспособен</option><option>Трудоспособен</option></select></label><label>Трудовой прогноз<select id="vkPrognosis" data-extra="vk"><option value="">Не заполнено</option><option value="favorable">Благоприятный</option><option value="unfavorable">Неблагоприятный</option><option value="doubtful">Сомнительный</option></select></label>
+<label class="wide">Обращение к комиссии<select id="vkRequest" data-extra="vk"><option value="">Выберите вариант</option><option value="issue">Выдача ЛВН за стационар и продление для амбулаторного лечения</option><option value="prolong">Продление ЛВН</option><option value="duplicate">Выдача дубликата ЛВН</option><option value="past">Выдача ЛВН за прошедшие дни</option></select></label>
+<label class="wide">№ ЛВН для выбранного обращения<input id="vkLNNumber" data-extra="vk"></label>
+<div class="vk-request-fields" data-vk-request="issue" hidden><p class="utility-note">Период стационарного ЛВН берётся из дат «В стационаре с / по».</p><div class="extra-grid"><label>Амбулаторное лечение с<input id="vkOutpatientFrom" type="date" data-extra="vk"></label><label>Амбулаторное лечение по<input id="vkOutpatientTo" type="date" data-extra="vk"></label></div></div>
+<div class="vk-request-fields" data-vk-request="prolong duplicate past" hidden><div class="extra-grid"><label>Период ЛВН с<input id="vkRequestFrom" type="date" data-extra="vk"></label><label>Период ЛВН по<input id="vkRequestTo" type="date" data-extra="vk"></label></div></div>
+<div class="vk-request-fields" data-vk-request="prolong" hidden><div class="extra-grid"><label class="wide">Для продолжения<select id="vkTreatment" data-extra="vk"><option value="">Выберите вид лечения</option><option value="inpatient">Стационарного лечения</option><option value="outpatient">Амбулаторного долечивания</option></select></label></div></div>
+<div class="vk-request-fields" data-vk-request="duplicate" hidden><div class="extra-grid"><label class="wide">№ испорченного ЛВН<input id="vkDamagedNumber" data-extra="vk"></label><label class="wide">Техническая ошибка<textarea id="vkTechnicalError" data-extra="vk" rows="2"></textarea></label></div></div>
+<div class="vk-request-fields" data-vk-request="past" hidden><div class="extra-grid"><label class="wide">Основание для выдачи за прошедшие дни<textarea id="vkBasis" data-extra="vk" rows="2"></textarea></label></div></div>
+</div><div class="sheet-bottom"><button class="primary" data-generate="vk">Сформировать ВК</button><span>В документе подчёркиваются выбранное обращение и прогноз. Подпись ставится вручную.</span></div></section>
+<section id="calculator-panel" role="tabpanel" aria-labelledby="tab-calculator" hidden><!-- calculator:start --><iframe id="calculator-frame" title="Калькулятор дней нетрудоспособности" sandbox="allow-scripts" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;ru&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;title&gt;Дни нетрудоспособности — калькулятор&lt;/title&gt;
+&lt;style&gt;
+  :root{
+    --ink:#1c2321;
+    --paper:#f6f4ee;
+    --card:#ffffff;
+    --line:#dcd7c9;
+    --accent:#8a3b2c;
+    --accent-soft:#f1e0d8;
+    --muted:#6b6a63;
+    --focus:#2f6f5e;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:&quot;Iowan Old Style&quot;,&quot;Georgia&quot;,&quot;Charter&quot;,serif;
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 64px;
+  }
+  .sheet{
+    width:100%;
+    max-width:900px;
+  }
+  header{
+    margin-bottom:28px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:16px;
+  }
+  h1{
+    font-size:26px;
+    font-weight:600;
+    margin:0 0 6px;
+    letter-spacing:.2px;
+  }
+  .sub{
+    font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;
+    font-size:14px;
+    color:var(--muted);
+    margin:0;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:20px;
+    margin-bottom:20px;
+  }
+  .cal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+    font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;
+  }
+  .cal-head button{
+    width:34px;height:34px;
+    border:1px solid var(--line);
+    background:transparent;
+    border-radius:4px;
+    font-size:16px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .cal-head button:hover{background:var(--accent-soft);}
+  .cal-head button:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
+  #monthLabel{
+    font-size:17px;
+    font-weight:600;
+    text-transform:capitalize;
+  }
+  .months{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:28px;
+  }
+  .month-label{
+    font-size:15px;
+    font-weight:600;
+    text-transform:capitalize;
+    text-align:center;
+    margin-bottom:12px;
+  }
+  @media (max-width:620px){
+    .months{grid-template-columns:1fr;}
+  }
+  .weekdays,.grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:4px;
+  }
+  .weekdays div{
+    text-align:center;
+    font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;
+    font-size:11px;
+    color:var(--muted);
+    padding:4px 0 8px;
+  }
+  .grid button{
+    height:38px;
+    border:1px solid transparent;
+    background:transparent;
+    border-radius:4px;
+    font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;
+    font-size:14px;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .grid button:hover:not(:disabled){border-color:var(--line);}
+  .grid button:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
+  .grid .empty{visibility:hidden; cursor:default;}
+  .grid .today{border-color:var(--accent);}
+  .grid .in-range{background:var(--accent-soft); color:var(--accent);}
+  .grid .endpoint{background:var(--accent); color:#fff; font-weight:600;}
+
+  .actions{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+    font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;
+  }
+  .actions button{
+    font-size:13px;
+    padding:8px 12px;
+    border:1px solid var(--line);
+    background:transparent;
+    border-radius:4px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .actions button:hover{background:var(--accent-soft);}
+
+  .result{
+    font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;
+  }
+  .result-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  .field-label{
+    font-size:12px;
+    color:var(--muted);
+    margin:0 0 4px;
+  }
+  .field-value{
+    font-size:15px;
+    font-weight:600;
+    margin:0;
+  }
+  .total-row{
+    grid-column:1/-1;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+    margin-top:4px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  .total-row .n{
+    font-family:&quot;Iowan Old Style&quot;,Georgia,serif;
+    font-size:34px;
+    font-weight:600;
+    color:var(--accent);
+  }
+  .total-row .lbl{
+    font-size:13px;
+    color:var(--muted);
+  }
+  .hint{
+    font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;
+    font-size:12px;
+    color:var(--muted);
+    margin-top:14px;
+    line-height:1.5;
+  }
+  .manual{
+    font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;
+    display:flex;
+    gap:10px;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+  .manual label{
+    display:block;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  .manual input{
+    font-family:inherit;
+    font-size:14px;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  .manual input:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
+
+  /* Match the host console without importing assets into the sandbox. */
+  @media screen {
+    :root {
+      color-scheme: dark;
+      --ink:#f3e7d8; --paper:#0c090a; --card:#150f11; --line:#634335;
+      --accent:#ffab55; --accent-soft:#33211a; --muted:#baa99d; --focus:#83e6ba;
+      --mono:Consolas,&#x27;Liberation Mono&#x27;,&#x27;Courier New&#x27;,monospace;
+    }
+    :root[data-theme=light] {
+      color-scheme:light;
+      --ink:#2e4353; --paper:#f4f6f8; --card:#fff; --line:#b6c4d1;
+      --accent:#365e7d; --accent-soft:#e1ebf3; --muted:#526776; --focus:#365e7d;
+    }
+    :root[data-theme=graphite] {
+      --ink:#e7edf5; --paper:#12161d; --card:#1c2430; --line:#52627a;
+      --accent:#9dc9ff; --accent-soft:#2a384b; --muted:#aebccd; --focus:#9dc9ff;
+    }
+    [data-theme=light] .grid .endpoint { color:#fff; }
+    body { font-family:&#x27;Segoe UI&#x27;,Arial,sans-serif; padding:24px 12px 40px; }
+    header { border-top:2px solid var(--accent); padding-top:14px; }
+    h1 { font-size:clamp(21px,4vw,27px); font-weight:750; }
+    .card,.cal-head button,.grid button,.actions button,.manual input { border-radius:0; }
+    .month-label,#monthLabel,.weekdays div,.grid button,.total-row .n { font-family:var(--mono); }
+    .month-label,#monthLabel { color:var(--accent); }
+    .grid .endpoint { color:#170c08; }
+    .grid button:hover:not(:disabled) { border-color:var(--accent); }
+    .total-row { border-color:var(--line); }
+    @media (max-width:620px) { .card { padding:12px; } .months { gap:16px; } }
+  }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;sheet&quot;&gt;
+  &lt;header&gt;
+    &lt;h1&gt;Дни нетрудоспособности&lt;/h1&gt;
+    &lt;p class=&quot;sub&quot;&gt;Расчёт количества дней по датам открытия и закрытия листка&lt;/p&gt;
+  &lt;/header&gt;
+
+  &lt;div class=&quot;card manual&quot;&gt;
+    &lt;div&gt;
+      &lt;label for=&quot;startInput&quot;&gt;Дата открытия&lt;/label&gt;
+      &lt;input type=&quot;date&quot; id=&quot;startInput&quot;&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+      &lt;label for=&quot;endInput&quot;&gt;Дата закрытия&lt;/label&gt;
+      &lt;input type=&quot;date&quot; id=&quot;endInput&quot;&gt;
+    &lt;/div&gt;
+    &lt;div&gt;
+      &lt;label for=&quot;daysInput&quot;&gt;Количество дней&lt;/label&gt;
+      &lt;input type=&quot;number&quot; id=&quot;daysInput&quot; min=&quot;1&quot; step=&quot;1&quot; style=&quot;width:90px;&quot;&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;card&quot;&gt;
+    &lt;div class=&quot;cal-head&quot;&gt;
+      &lt;button id=&quot;prevBtn&quot; aria-label=&quot;Предыдущий месяц&quot;&gt;‹&lt;/button&gt;
+      &lt;span&gt;&lt;/span&gt;
+      &lt;button id=&quot;nextBtn&quot; aria-label=&quot;Следующий месяц&quot;&gt;›&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;months&quot;&gt;
+      &lt;div&gt;
+        &lt;div class=&quot;month-label&quot; id=&quot;monthLabel0&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;weekdays&quot; id=&quot;weekdays0&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;grid&quot; id=&quot;grid0&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div&gt;
+        &lt;div class=&quot;month-label&quot; id=&quot;monthLabel1&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;weekdays&quot; id=&quot;weekdays1&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;grid&quot; id=&quot;grid1&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;actions&quot;&gt;
+      &lt;button id=&quot;clearBtn&quot;&gt;Сбросить&lt;/button&gt;
+      &lt;button id=&quot;todayBtn&quot;&gt;К сегодняшней дате&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;card result&quot;&gt;
+    &lt;div class=&quot;result-grid&quot;&gt;
+      &lt;div&gt;
+        &lt;p class=&quot;field-label&quot;&gt;Открыт&lt;/p&gt;
+        &lt;p class=&quot;field-value&quot; id=&quot;startOut&quot;&gt;—&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div&gt;
+        &lt;p class=&quot;field-label&quot;&gt;Закрыт&lt;/p&gt;
+        &lt;p class=&quot;field-value&quot; id=&quot;endOut&quot;&gt;—&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;total-row&quot;&gt;
+        &lt;span class=&quot;n&quot; id=&quot;daysOut&quot;&gt;—&lt;/span&gt;
+        &lt;span class=&quot;lbl&quot; id=&quot;daysWord&quot;&gt;всего дней нетрудоспособности&lt;/span&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;p class=&quot;hint&quot;&gt;Клик по календарю: первый клик — дата открытия, второй — дата закрытия (либо введите даты вручную выше). Считаются оба дня включительно, как принято при подсчёте дней БЛ.&lt;/p&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+if (window.parent !== window) {
+  window.addEventListener(&#x27;message&#x27;, event =&gt; {
+    if (event.source !== window.parent || event.data?.type !== &#x27;medical-forms-theme&#x27;) return;
+    const theme = event.data.theme;
+    if (theme === &#x27;eva&#x27; || theme === &#x27;light&#x27; || theme === &#x27;graphite&#x27;) {
+      document.documentElement.dataset.theme = theme;
+    }
+  });
+}
+(function(){
+  const monthNames=[&quot;январь&quot;,&quot;февраль&quot;,&quot;март&quot;,&quot;апрель&quot;,&quot;май&quot;,&quot;июнь&quot;,&quot;июль&quot;,&quot;август&quot;,&quot;сентябрь&quot;,&quot;октябрь&quot;,&quot;ноябрь&quot;,&quot;декабрь&quot;];
+  const wdNames=[&quot;пн&quot;,&quot;вт&quot;,&quot;ср&quot;,&quot;чт&quot;,&quot;пт&quot;,&quot;сб&quot;,&quot;вс&quot;];
+  let view=new Date(); view.setDate(1);
+  let start=null,end=null;
+
+  const weekdays0=document.getElementById(&#x27;weekdays0&#x27;);
+  const weekdays1=document.getElementById(&#x27;weekdays1&#x27;);
+  [weekdays0,weekdays1].forEach(el=&gt;{
+    wdNames.forEach(w=&gt;{
+      const d=document.createElement(&#x27;div&#x27;);
+      d.textContent=w;
+      el.appendChild(d);
+    });
+  });
+
+  const monthLabel0=document.getElementById(&#x27;monthLabel0&#x27;);
+  const monthLabel1=document.getElementById(&#x27;monthLabel1&#x27;);
+  const grid0=document.getElementById(&#x27;grid0&#x27;);
+  const grid1=document.getElementById(&#x27;grid1&#x27;);
+  const startOut=document.getElementById(&#x27;startOut&#x27;);
+  const endOut=document.getElementById(&#x27;endOut&#x27;);
+  const daysOut=document.getElementById(&#x27;daysOut&#x27;);
+  const daysWord=document.getElementById(&#x27;daysWord&#x27;);
+  const startInput=document.getElementById(&#x27;startInput&#x27;);
+  const endInput=document.getElementById(&#x27;endInput&#x27;);
+  const daysInput=document.getElementById(&#x27;daysInput&#x27;);
+
+  function fmt(d){
+    return d.toLocaleDateString(&#x27;ru-RU&#x27;,{day:&#x27;numeric&#x27;,month:&#x27;long&#x27;,year:&#x27;numeric&#x27;});
+  }
+  function toISO(d){
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,&#x27;0&#x27;), day=String(d.getDate()).padStart(2,&#x27;0&#x27;);
+    return `${y}-${m}-${day}`;
+  }
+  function sameDay(a,b){
+    return a&amp;&amp;b&amp;&amp;a.getFullYear()===b.getFullYear()&amp;&amp;a.getMonth()===b.getMonth()&amp;&amp;a.getDate()===b.getDate();
+  }
+  function dayWord(n){
+    const mod10=n%10, mod100=n%100;
+    if(mod10===1 &amp;&amp; mod100!==11) return &#x27;день&#x27;;
+    if(mod10&gt;=2 &amp;&amp; mod10&lt;=4 &amp;&amp; (mod100&lt;10||mod100&gt;=20)) return &#x27;дня&#x27;;
+    return &#x27;дней&#x27;;
+  }
+
+  function renderMonth(monthDate, labelEl, gridEl){
+    labelEl.textContent = monthNames[monthDate.getMonth()]+&#x27; &#x27;+monthDate.getFullYear();
+    gridEl.innerHTML=&#x27;&#x27;;
+    const first=new Date(monthDate.getFullYear(),monthDate.getMonth(),1);
+    const startOffset=(first.getDay()+6)%7;
+    const daysInMonth=new Date(monthDate.getFullYear(),monthDate.getMonth()+1,0).getDate();
+    const today=new Date();
+
+    for(let i=0;i&lt;startOffset;i++){
+      const e=document.createElement(&#x27;button&#x27;);
+      e.className=&#x27;empty&#x27;;
+      e.disabled=true;
+      gridEl.appendChild(e);
+    }
+    for(let day=1; day&lt;=daysInMonth; day++){
+      const d=new Date(monthDate.getFullYear(),monthDate.getMonth(),day);
+      const btn=document.createElement(&#x27;button&#x27;);
+      btn.textContent=day;
+      btn.type=&#x27;button&#x27;;
+
+      const isStart=sameDay(d,start), isEnd=sameDay(d,end);
+      const inRange = start &amp;&amp; end &amp;&amp; d&gt;start &amp;&amp; d&lt;end;
+      const isToday=sameDay(d,today);
+
+      let cls=[];
+      if(isStart||isEnd) cls.push(&#x27;endpoint&#x27;);
+      else if(inRange) cls.push(&#x27;in-range&#x27;);
+      if(isToday) cls.push(&#x27;today&#x27;);
+      btn.className=cls.join(&#x27; &#x27;);
+
+      btn.setAttribute(&#x27;aria-label&#x27;, fmt(d));
+      btn.addEventListener(&#x27;click&#x27;, ()=&gt;selectDate(d));
+      gridEl.appendChild(btn);
+    }
+  }
+
+  function render(){
+    const second=new Date(view.getFullYear(),view.getMonth()+1,1);
+    renderMonth(view, monthLabel0, grid0);
+    renderMonth(second, monthLabel1, grid1);
+  }
+
+  function selectDate(d){
+    if(!start || (start &amp;&amp; end)){
+      start=d; end=null;
+    } else {
+      if(d&lt;start){ end=start; start=d; } else { end=d; }
+    }
+    syncInputs();
+    render();
+    updateSummary();
+  }
+
+  function syncInputs(){
+    startInput.value = start? toISO(start) : &#x27;&#x27;;
+    endInput.value = end? toISO(end) : &#x27;&#x27;;
+  }
+
+  function updateSummary(){
+    startOut.textContent = start? fmt(start) : &#x27;—&#x27;;
+    endOut.textContent = end? fmt(end) : (start? &#x27;выберите дату&#x27; : &#x27;—&#x27;);
+    if(start &amp;&amp; end){
+      const days = Math.round((end - start)/86400000) + 1;
+      daysOut.textContent = days;
+      daysWord.textContent = dayWord(days) + &#x27; нетрудоспособности&#x27;;
+      daysInput.value = days;
+    } else {
+      daysOut.textContent = &#x27;—&#x27;;
+      daysWord.textContent = &#x27;всего дней нетрудоспособности&#x27;;
+      daysInput.value=&#x27;&#x27;;
+    }
+  }
+
+  document.getElementById(&#x27;prevBtn&#x27;).addEventListener(&#x27;click&#x27;, ()=&gt;{view.setMonth(view.getMonth()-1); render();});
+  document.getElementById(&#x27;nextBtn&#x27;).addEventListener(&#x27;click&#x27;, ()=&gt;{view.setMonth(view.getMonth()+1); render();});
+  document.getElementById(&#x27;clearBtn&#x27;).addEventListener(&#x27;click&#x27;, ()=&gt;{start=null; end=null; syncInputs(); render(); updateSummary();});
+  document.getElementById(&#x27;todayBtn&#x27;).addEventListener(&#x27;click&#x27;, ()=&gt;{view=new Date(); view.setDate(1); render();});
+
+  startInput.addEventListener(&#x27;change&#x27;, ()=&gt;{
+    if(!startInput.value){ start=null; render(); updateSummary(); return; }
+    if(startInput.value){
+      const [y,m,d]=startInput.value.split(&#x27;-&#x27;).map(Number);
+      start=new Date(y,m-1,d);
+      if(end &amp;&amp; end&lt;start){ const t=start; start=end; end=t; syncInputs(); }
+      view=new Date(start.getFullYear(),start.getMonth(),1);
+      render(); updateSummary();
+    }
+  });
+  endInput.addEventListener(&#x27;change&#x27;, ()=&gt;{
+    if(!endInput.value){ end=null; render(); updateSummary(); return; }
+    if(endInput.value){
+      const [y,m,d]=endInput.value.split(&#x27;-&#x27;).map(Number);
+      end=new Date(y,m-1,d);
+      if(start &amp;&amp; end&lt;start){ const t=start; start=end; end=t; syncInputs(); }
+      render(); updateSummary();
+    }
+  });
+
+  daysInput.addEventListener(&#x27;change&#x27;, ()=&gt;{
+    const n=parseInt(daysInput.value,10);
+    if(!n || n&lt;1) return;
+    if(start){
+      end=new Date(start);
+      end.setDate(end.getDate()+n-1);
+    } else if(end){
+      start=new Date(end);
+      start.setDate(start.getDate()-n+1);
+    } else {
+      start=new Date();
+      start.setHours(0,0,0,0);
+      end=new Date(start);
+      end.setDate(end.getDate()+n-1);
+    }
+    syncInputs();
+    view=new Date(start.getFullYear(),start.getMonth(),1);
+    render();
+    updateSummary();
+  });
+
+  render();
+  updateSummary();
+})();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe><!-- calculator:end --></section>
+<p id="database-status" class="utility-note" role="status">Загрузка JSON-файлов базы…</p><footer><span>Время в таблице — план назначения. Факт выполнения не отмечается автоматически.</span><span>Пациенты и сохранённые формы — в patients.json. Справочник и цоликлоны — в отдельных JSON-файлах проекта.</span></footer><div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+</div><section id="result" hidden aria-label="Итоговый лист"><div class="result-toolbar"><button id="back-editor">Вернуться к заполнению</button><div class="output-actions"><button id="result-docx">Скачать DOCX</button><button class="primary" id="result-print">Печать / PDF</button></div></div><p class="result-note"></p><div class="result-scroll"><div id="official-output"></div></div></section><section id="department-view" hidden aria-label="Пациенты отделения"><header class="ward-heading"><div><div class="eyebrow">БАЗА ПАЦИЕНТОВ</div><h1 id="ward-heading-title" tabindex="-1">Отделение</h1></div><div class="ward-main-actions"><button id="ward-back">К формам</button><button id="ward-focus" aria-pressed="false">Фокус: таймлайн</button><button id="ward-export">Экспорт JSON</button><button id="ward-import">Импорт JSON</button><button class="primary" id="ward-new-patient">＋ Пациент</button></div></header>
+<div class="ward-overview"><div><strong id="ward-total">0</strong><span>в отделении сегодня</span></div><div><strong id="ward-room-count">0</strong><span>палат занято</span></div><div><strong id="ward-day-events">0</strong><span>событий сегодня</span></div><p id="ward-status" role="status">Загрузка базы пациентов…</p><button id="ward-refresh">Обновить</button></div>
+<div class="ward-controls"><div class="ward-filter-controls"><label>Поиск<input id="ward-search" type="search" placeholder="ФИО, карта, диагноз, врач"></label><label>Палата<select id="ward-filter"><option value="*">Все палаты</option></select></label><label>Пациенты<select id="ward-presence"><option value="current">В отделении сегодня</option><option value="period">В выбранном периоде</option><option value="all">Все, включая выписанных</option></select></label><label>Автор записей<input id="ward-author" placeholder="ФИО врача"></label></div><div class="ward-time-controls"><div class="ward-period-buttons"><button id="ward-prev" aria-label="Предыдущий период">‹</button><button id="ward-today">Сегодня</button><button id="ward-next" aria-label="Следующий период">›</button></div><label>Начало периода<input id="ward-start" type="date"></label><label>Масштаб<select id="ward-span"><option value="7">7 дней · подробно</option><option value="14" selected>14 дней</option><option value="28">28 дней</option><option value="56">56 дней · обзор</option></select></label><button id="ward-expand">Раскрыть дорожки</button><button id="ward-collapse">Свернуть дорожки</button></div></div>
+<div class="ward-legend" aria-label="Типы дорожек"><span data-kind="diary">Дневники</span><span data-kind="operation">Операции</span><span data-kind="instrumental">Инструментальные</span><span data-kind="laboratory">Лабораторные</span><span data-kind="procedure">Процедуры</span><span data-kind="other">Прочее</span><span>Пунктир — план · зачёркнуто — отменено</span></div><div id="ward-period-label" class="ward-period-label"></div><p id="ward-feedback" class="ward-feedback" role="status"></p>
+<div id="ward-timeline-scroll" class="ward-timeline-scroll" tabindex="0" aria-label="Таймлайн пациентов, прокрутка по горизонтали и вертикали"><table id="ward-timeline"><thead id="ward-timeline-head"></thead><tbody id="ward-timeline-body"></tbody></table></div><div id="ward-empty" class="ward-empty" hidden><h2>Пока нет пациентов</h2><p>Добавьте пациента или импортируйте JSON-базу. Записи появятся на дорожках по дням.</p><button id="ward-empty-add" class="primary">Добавить пациента</button><button id="ward-empty-refresh" type="button" class="primary" hidden>Повторить загрузку</button></div><p class="ward-help">Нажмите на день для новой записи, на событие — для просмотра. Стрелка у пациента раскрывает поддорожки. Shift + колесо мыши прокручивает время.</p></section></main>
+<dialog id="organization-dialog" class="utility-dialog" aria-labelledby="organization-title"><form id="organization-form"><div class="dialog-heading"><div><h2 id="organization-title">Общие реквизиты организации</h2><p>Используются в документах, если в карточке не указаны свои реквизиты. Сохранение не изменяет карточки.</p></div><button id="close-organization" type="button">Закрыть</button></div><div class="organization-settings-fields"><label>Название организации<input id="organization-name" maxlength="300" autofocus></label><label>Адрес организации<input id="organization-address" maxlength="500"></label></div><div class="organization-actions"><button id="save-organization" class="primary" type="submit">Сохранить реквизиты организации</button><span id="organization-save-status" role="status"></span></div></form></dialog>
+<dialog id="catalog-dialog" class="utility-dialog" aria-labelledby="catalog-title"><div class="dialog-heading"><div><h2 id="catalog-title">Справочник препаратов</h2><p>Типовые схемы из data/medications.json</p></div><button data-close-dialog="catalog-dialog" aria-label="Закрыть справочник">Закрыть</button></div><div class="catalog-actions"><button id="catalog-new">Новая схема</button><button id="catalog-export">Выгрузить базу</button><button id="catalog-import">Загрузить базу</button><input id="catalog-file" type="file" accept=".json,application/json" hidden><span id="catalog-status" role="status">Открытие базы…</span></div><div class="catalog-layout"><div class="catalog-list-panel"><label>Группа<select id="catalog-group-filter"><option value="*">Все группы</option></select></label><label>Поиск<input id="catalog-search" type="search" placeholder="Препарат, доза или способ введения"></label><div id="catalog-list"></div></div><form id="catalog-form"><input id="preset-id" type="hidden"><label>Название препарата<input id="preset-name" required maxlength="300"></label><label>Группа<input id="preset-group" list="catalog-group-names" maxlength="120" placeholder="Выберите существующую или введите новую"></label><datalist id="catalog-group-names"></datalist><div class="fields-pair"><label>Дозировка<input id="preset-dose"></label><label>Способ введения<input id="preset-route"></label></div><label>Раз в день<select id="preset-frequency"></select></label><div id="preset-times" class="times"></div><label>Дополнительные указания<textarea id="preset-note" rows="3"></textarea></label><div class="catalog-edit-actions"><button class="primary" type="submit">Сохранить схему</button><button id="catalog-use" type="button">Вставить в назначение</button><button id="catalog-delete" type="button">Удалить схему</button></div></form></div><p class="utility-note">База в папке проекта: data/medications.json и data/reagents.json. Файлы загружаются при открытии, изменения записываются кнопками сохранения. Даты назначения и отмены в справочник не входят.</p></dialog>
+<dialog id="scales-dialog" class="utility-dialog" aria-labelledby="scales-title"><div class="dialog-heading"><div><h2 id="scales-title">Клинические шкалы</h2><p>Кровотечения · тромбозы · хирургия · реанимация</p></div><button data-close-dialog="scales-dialog" aria-label="Закрыть шкалы">Закрыть</button></div><div class="scales-layout"><nav id="scale-list" aria-label="Выбор шкалы"></nav><section><div class="scale-heading"><div><h3 id="scale-name"></h3><p id="scale-context"></p></div><button id="scale-reset">Очистить</button></div><form id="scale-form"></form><div id="scale-result" class="scale-result" role="status" aria-live="polite"></div><details><summary>Начисление баллов</summary><div id="scale-breakdown"></div></details><p id="scale-caution" class="utility-note"></p><div id="scale-source" class="scale-source"></div><p class="utility-note">Расчёт по введённым данным для взрослых. Баллы не заменяют диагноз и клиническую оценку. Поля «да/нет» по умолчанию — «нет». Остальные показатели нужно заполнить; пустые значения не считаются нормой.</p></section></div></dialog>
+
+<dialog id="patient-editor-dialog" class="utility-dialog patient-editor-dialog" aria-labelledby="patient-editor-title"><form id="patient-editor-form"><div class="dialog-heading"><div><h2 id="patient-editor-title">Новый пациент</h2><p>Карточка госпитализации и общие данные для форм</p></div><button type="button" data-patient-close="patient-editor-dialog">Закрыть</button></div><div class="ward-form-grid"><label class="wide">Фамилия, имя, отчество<input id="pe-name" required maxlength="300" autocomplete="off"></label><label>Дата рождения<input id="pe-birth" type="date"></label><label>№ медицинской карты<input id="pe-record"></label><label>Палата<input id="pe-ward" list="patient-ward-names" placeholder="Например, 304"></label><label>Отделение<input id="pe-department"></label><label>Поступление<input id="pe-admission" type="date" required></label><label>Выписка<input id="pe-discharge" type="date"></label><label class="wide">Лечащий врач<input id="pe-doctor"></label><label class="wide">Диагноз<textarea id="pe-diagnosis" rows="2"></textarea></label><label class="wide">Аллергия и непереносимость<textarea id="pe-allergy" rows="2"></textarea></label><label class="wide">Примечание к госпитализации<textarea id="pe-notes" rows="2"></textarea></label></div><p id="patient-editor-error" class="ward-error" role="alert"></p><div class="ward-dialog-actions"><button type="button" data-patient-close="patient-editor-dialog">Отмена</button><button type="submit" class="primary">Сохранить пациента</button></div></form></dialog>
+<dialog id="patient-view-dialog" class="utility-dialog patient-view-dialog" aria-labelledby="patient-view-title"><div class="dialog-heading"><div><div class="eyebrow">КАРТОЧКА ПАЦИЕНТА</div><h2 id="patient-view-title"></h2></div><button data-patient-close="patient-view-dialog">Закрыть</button></div><dl id="patient-view-details" class="patient-view-details"></dl><div class="ward-dialog-actions"><button id="patient-view-delete" class="ward-danger">Удалить пациента</button><button id="patient-view-edit">Редактировать</button><button id="patient-view-event">＋ Запись</button><button id="patient-view-forms" class="primary">Открыть формы</button></div></dialog>
+<dialog id="event-editor-dialog" class="utility-dialog event-editor-dialog" aria-labelledby="event-editor-title"><form id="event-editor-form"><div class="dialog-heading"><div><h2 id="event-editor-title">Новая запись</h2><p id="event-editor-patient"></p></div><button type="button" data-patient-close="event-editor-dialog">Закрыть</button></div><section class="event-template-bar" aria-label="Шаблоны записей"><div><strong>Шаблоны записей</strong><span>Текст и разделы осмотра из вашего справочника</span></div><div><button id="ee-open-templates" type="button">Вставить шаблон</button><button id="ee-save-template" type="button">Сохранить как шаблон</button></div><p id="ee-template-feedback" class="utility-note" role="status"></p></section><div class="ward-form-grid"><label>Дорожка<select id="ee-kind"><option value="diary">Дневник</option><option value="operation">Операция</option><option value="instrumental">Инструментальное исследование</option><option value="laboratory">Лабораторное исследование</option><option value="procedure">Процедура</option><option value="other">Прочее</option></select></label><label>Статус<select id="ee-status"><option value="done">Выполнено / запись внесена</option><option value="planned">Запланировано</option><option value="cancelled">Отменено</option></select></label><label>Дата<input id="ee-date" type="date" required></label><label>Время<input id="ee-time" type="time"></label><label class="wide">Автор / врач<input id="ee-author" list="patient-author-names" placeholder="ФИО врача"></label><label class="wide">Название<input id="ee-title" required maxlength="300" placeholder="Например, осмотр дежурного врача"></label><label class="wide">Форма печатного документа<select id="ee-document-type"><option value="diary">Дневник врача</option><option value="initial">Первичный осмотр</option><option value="preoperative">Предоперационный эпикриз</option><option value="plain">Протокол / свободный документ</option></select></label><details id="ee-document-details" class="wide exam-fields"><summary>Разделы осмотра</summary><p class="utility-note">Общие данные подставятся из карточки пациента. Незаданные сведения останутся пустыми. Согласие и клинические выводы заполняются вручную.</p><div id="ee-document-fields" class="ward-form-grid"></div></details><label class="wide"><span id="ee-body-label">Текст дневника / дополнительное описание</span><textarea id="ee-body" rows="10" maxlength="100000" placeholder="Дневник, описание операции, протокол исследования или результаты анализов"></textarea></label></div><p id="event-editor-error" class="ward-error" role="alert"></p><div class="ward-dialog-actions"><button type="button" data-patient-close="event-editor-dialog">Отмена</button><button type="submit" class="primary">Сохранить запись</button></div></form></dialog>
+<dialog id="event-view-dialog" class="utility-dialog event-view-dialog" aria-labelledby="event-view-title"><div class="dialog-heading"><div><div id="event-view-kind" class="eyebrow"></div><h2 id="event-view-title"></h2><p id="event-view-meta"></p></div><button data-patient-close="event-view-dialog">Закрыть</button></div><div id="event-view-body" class="event-view-body"></div><p id="event-view-updated" class="utility-note"></p><div class="ward-dialog-actions"><button id="event-view-delete" class="ward-danger">Удалить запись</button><button id="event-view-pdf">PDF / печать</button><button id="event-view-edit" class="primary">Редактировать</button></div></dialog>
+<dialog id="patient-import-dialog" class="utility-dialog patient-import-dialog" aria-labelledby="patient-import-title"><form id="patient-import-form"><div class="dialog-heading"><div><h2 id="patient-import-title">Импорт базы пациентов</h2><p id="patient-import-summary"></p></div><button type="button" data-patient-close="patient-import-dialog">Закрыть</button></div><label>Режим импорта<select id="patient-import-mode"><option value="add">Добавить новых; совпадающие ID оставить без изменений</option><option value="replace">Заменить всю базу данными из файла</option></select></label><p class="utility-note">При замене перед импортом автоматически создаётся резервная копия в папке data. Справочник препаратов и цоликлоны не изменяются.</p><p id="patient-import-error" class="ward-error" role="alert"></p><div class="ward-dialog-actions"><button type="button" data-patient-close="patient-import-dialog">Отмена</button><button class="primary" type="submit">Импортировать</button></div></form></dialog>
+<input id="patient-import-file" type="file" accept="application/json,.json" hidden><datalist id="patient-ward-names"></datalist><datalist id="patient-author-names"></datalist>
+<dialog id="ward-pdf-dialog" class="utility-dialog ward-pdf-dialog" aria-labelledby="ward-pdf-title"><div class="dialog-heading"><div><h2 id="ward-pdf-title">Осмотр · PDF</h2><p id="ward-pdf-meta"></p></div><button id="ward-pdf-close" type="button">Закрыть PDF</button></div><p id="ward-pdf-status" class="utility-note" role="status"></p><div class="ward-pdf-actions"><a id="ward-pdf-download" class="ward-pdf-download" aria-disabled="true">Скачать PDF</a><button id="ward-pdf-print" class="primary" disabled>Печать</button><button id="ward-pdf-open" disabled>Открыть в новой вкладке</button></div><iframe id="ward-pdf-frame" title="Предпросмотр осмотра в PDF"></iframe><p class="utility-note">Если браузер не показывает PDF, скачайте файл или откройте его в новой вкладке. Для печати этого осмотра используйте кнопку «Печать» над документом.</p></dialog>
+
+<dialog id="record-template-library" class="utility-dialog record-template-library" aria-labelledby="record-template-library-title"><div class="dialog-heading"><div><h2 id="record-template-library-title">Шаблоны записей</h2><p>Категории, подкатегории и сохранённые формы осмотров</p></div><button type="button" data-template-close="record-template-library">Закрыть шаблоны</button></div><div class="record-template-top"><button id="rt-refresh" type="button">Обновить справочник</button><button id="rt-new" type="button">＋ Новый шаблон</button><span id="rt-status" class="utility-note" role="status"></span></div><p id="rt-library-error" class="ward-error" role="alert"></p><div class="record-template-layout"><aside class="record-template-categories"><h3>Категории</h3><nav id="rt-categories" aria-label="Категории шаблонов"></nav><div class="record-category-actions"><button id="rt-add-category" type="button">＋ Категория</button><button id="rt-add-child" type="button">＋ Подкатегория</button><button id="rt-edit-category" type="button">Изменить категорию</button><button id="rt-delete-category" type="button">Удалить пустую категорию</button></div></aside><section class="record-template-list"><label>Поиск шаблона<input id="rt-search" type="search" placeholder="Название или текст"></label><label>Дорожка шаблона<select id="rt-kind-filter"><option value="*">Все дорожки</option><option value="diary">Дневники</option><option value="operation">Операции</option><option value="instrumental">Инструментальные</option><option value="laboratory">Лабораторные</option><option value="procedure">Процедуры</option><option value="other">Прочее</option></select></label><div id="rt-items" aria-label="Сохранённые шаблоны"></div></section><section class="record-template-preview" aria-label="Предпросмотр шаблона"><h3 id="rt-preview-title">Выберите шаблон</h3><p id="rt-preview-meta" class="utility-note"></p><div id="rt-preview-body" class="record-template-preview-body"></div><label>Режим вставки<select id="rt-insert-mode"><option value="empty">Заполнить пустые поля</option><option value="replace">Заменить содержимое</option></select></label><p class="utility-note">Дата, время, автор и статус записи сохраняются. После вставки проверьте текст и сохраните запись.</p><div class="record-template-preview-actions"><button id="rt-insert" class="primary" type="button" disabled>Вставить в запись</button><button id="rt-edit" type="button" disabled>Редактировать шаблон</button><button id="rt-delete" type="button" disabled>Удалить шаблон</button></div></section></div></dialog>
+<dialog id="record-template-editor" class="utility-dialog record-template-editor" aria-labelledby="record-template-editor-title"><form id="rt-editor-form"><div class="dialog-heading"><div><h2 id="record-template-editor-title">Сохранить шаблон</h2><p>Сохраняется содержимое формы; данные карточки, дата и автор записи в шаблон не входят.</p></div><button type="button" data-template-close="record-template-editor">Закрыть редактор шаблона</button></div><div class="ward-form-grid"><label class="wide">Название шаблона<input id="rt-name" required maxlength="200" placeholder="Например, осмотр после операции"></label><div class="wide record-template-category-picker"><label>Категория шаблона<select id="rt-category"></select></label><button id="rt-editor-add-category" type="button">＋ Создать категорию</button></div><label>Дорожка<select id="rt-kind"><option value="diary">Дневник</option><option value="operation">Операция</option><option value="instrumental">Инструментальное исследование</option><option value="laboratory">Лабораторное исследование</option><option value="procedure">Процедура</option><option value="other">Прочее</option></select></label><label>Форма документа<select id="rt-document-type"><option value="diary">Дневник врача</option><option value="initial">Первичный осмотр</option><option value="preoperative">Предоперационный эпикриз</option><option value="plain">Свободный документ</option></select></label><label class="wide">Название записи<input id="rt-title" maxlength="300" placeholder="Если пусто, используется название шаблона"></label><label class="wide">Текст шаблона<textarea id="rt-body" rows="7" maxlength="100000"></textarea></label><details id="rt-fields-details" class="wide exam-fields"><summary>Разделы осмотра в шаблоне</summary><div id="rt-fields" class="ward-form-grid"></div></details></div><p id="rt-editor-error" class="ward-error" role="alert"></p><div class="ward-dialog-actions"><button type="button" data-template-close="record-template-editor">Отмена</button><button class="primary" type="submit">Сохранить шаблон</button></div></form></dialog>
+<dialog id="record-category-editor" class="utility-dialog record-category-editor" aria-labelledby="record-category-editor-title"><form id="rc-editor-form"><div class="dialog-heading"><h2 id="record-category-editor-title">Новая категория</h2><button type="button" data-template-close="record-category-editor">Закрыть категорию</button></div><label>Название категории<input id="rc-name" required maxlength="120"></label><label>Родительская категория<select id="rc-parent"></select></label><p id="rc-editor-error" class="ward-error" role="alert"></p><div class="ward-dialog-actions"><button type="button" data-template-close="record-category-editor">Отмена</button><button class="primary" type="submit">Сохранить категорию</button></div></form></dialog>
+<script src="schedule.js"></script><script src="patient-model.js"></script><script src="template-data.js"></script><script src="export.js"></script><script src="print-fit.js"></script><script src="extra-template-data.js"></script><script src="extra-forms.js"></script><script src="vk-template-data.js"></script><script src="vk-forms.js"></script><script src="local-catalog.js"></script><script src="scales.js"></script><script src="app.js"></script><script src="catalog-ui.js"></script><script src="scales-ui.js"></script><script src="date-picker.js"></script><script src="interface-ui.js"></script><script src="patient-store.js"></script><script src="pdf-library.js"></script><script src="pdf-fontkit.js"></script><script src="document-fonts.js"></script><script src="ward-documents.js"></script><script src="ward-pdf-ui.js"></script><script src="event-templates.js"></script><script src="event-templates-ui.js"></script><script src="organization-ui.js"></script><script src="ward-ui.js"></script><script src="eva-ward.js"></script></body></html>

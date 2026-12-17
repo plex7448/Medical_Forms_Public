@@ -1,0 +1,11 @@
+Bundled Node.js v22.23.3 (Jod LTS). Official unmodified binaries.
+Platforms: Windows x64, Linux x64.
+Node.js and third-party licenses are in the accompanying LICENSE files.
+
+https://nodejs.org/dist/v22.23.3/node-v22.23.3-win-x64.zip
+SHA-256 archive: 2b0ff57b049cda1bbcea2240eec20467018713c1efe1f7360c2681859b90ed71
+SHA-256 bundled binary: 9c9245166b4a8e182e0b797da9c20136117ff24368eaff1fec8343a123c8db0e
+
+https://nodejs.org/dist/v22.23.3/node-v22.23.3-linux-x64.tar.gz
+SHA-256 archive: 1084aa36196bba4c3a5e69a1ee388a6e4ff729dad09445fbcd434b28fe3c24af
+SHA-256 bundled binary: fde6a4bf8d0562f7751d1a2d6cb9b417c4cfe107bbcb0aa3e9a24e125e348f48

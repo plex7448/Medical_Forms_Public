@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дни нетрудоспособности — калькулятор</title>
+<style>
+  :root{
+    --ink:#1c2321;
+    --paper:#f6f4ee;
+    --card:#ffffff;
+    --line:#dcd7c9;
+    --accent:#8a3b2c;
+    --accent-soft:#f1e0d8;
+    --muted:#6b6a63;
+    --focus:#2f6f5e;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Iowan Old Style","Georgia","Charter",serif;
+    display:flex;
+    justify-content:center;
+    padding:32px 16px 64px;
+  }
+  .sheet{
+    width:100%;
+    max-width:900px;
+  }
+  header{
+    margin-bottom:28px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:16px;
+  }
+  h1{
+    font-size:26px;
+    font-weight:600;
+    margin:0 0 6px;
+    letter-spacing:.2px;
+  }
+  .sub{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:14px;
+    color:var(--muted);
+    margin:0;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:20px;
+    margin-bottom:20px;
+  }
+  .cal-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  .cal-head button{
+    width:34px;height:34px;
+    border:1px solid var(--line);
+    background:transparent;
+    border-radius:4px;
+    font-size:16px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .cal-head button:hover{background:var(--accent-soft);}
+  .cal-head button:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
+  #monthLabel{
+    font-size:17px;
+    font-weight:600;
+    text-transform:capitalize;
+  }
+  .months{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:28px;
+  }
+  .month-label{
+    font-size:15px;
+    font-weight:600;
+    text-transform:capitalize;
+    text-align:center;
+    margin-bottom:12px;
+  }
+  @media (max-width:620px){
+    .months{grid-template-columns:1fr;}
+  }
+  .weekdays,.grid{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:4px;
+  }
+  .weekdays div{
+    text-align:center;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:11px;
+    color:var(--muted);
+    padding:4px 0 8px;
+  }
+  .grid button{
+    height:38px;
+    border:1px solid transparent;
+    background:transparent;
+    border-radius:4px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:14px;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .grid button:hover:not(:disabled){border-color:var(--line);}
+  .grid button:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
+  .grid .empty{visibility:hidden; cursor:default;}
+  .grid .today{border-color:var(--accent);}
+  .grid .in-range{background:var(--accent-soft); color:var(--accent);}
+  .grid .endpoint{background:var(--accent); color:#fff; font-weight:600;}
+
+  .actions{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  .actions button{
+    font-size:13px;
+    padding:8px 12px;
+    border:1px solid var(--line);
+    background:transparent;
+    border-radius:4px;
+    cursor:pointer;
+    color:var(--ink);
+  }
+  .actions button:hover{background:var(--accent-soft);}
+
+  .result{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  .result-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+  .field-label{
+    font-size:12px;
+    color:var(--muted);
+    margin:0 0 4px;
+  }
+  .field-value{
+    font-size:15px;
+    font-weight:600;
+    margin:0;
+  }
+  .total-row{
+    grid-column:1/-1;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+    margin-top:4px;
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+  }
+  .total-row .n{
+    font-family:"Iowan Old Style",Georgia,serif;
+    font-size:34px;
+    font-weight:600;
+    color:var(--accent);
+  }
+  .total-row .lbl{
+    font-size:13px;
+    color:var(--muted);
+  }
+  .hint{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    font-size:12px;
+    color:var(--muted);
+    margin-top:14px;
+    line-height:1.5;
+  }
+  .manual{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    display:flex;
+    gap:10px;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+  }
+  .manual label{
+    display:block;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  .manual input{
+    font-family:inherit;
+    font-size:14px;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  .manual input:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
+
+  /* Match the host console without importing assets into the sandbox. */
+  @media screen {
+    :root {
+      color-scheme: dark;
+      --ink:#f3e7d8; --paper:#0c090a; --card:#150f11; --line:#634335;
+      --accent:#ffab55; --accent-soft:#33211a; --muted:#baa99d; --focus:#83e6ba;
+      --mono:Consolas,'Liberation Mono','Courier New',monospace;
+    }
+    :root[data-theme=light] {
+      color-scheme:light;
+      --ink:#2e4353; --paper:#f4f6f8; --card:#fff; --line:#b6c4d1;
+      --accent:#365e7d; --accent-soft:#e1ebf3; --muted:#526776; --focus:#365e7d;
+    }
+    :root[data-theme=graphite] {
+      --ink:#e7edf5; --paper:#12161d; --card:#1c2430; --line:#52627a;
+      --accent:#9dc9ff; --accent-soft:#2a384b; --muted:#aebccd; --focus:#9dc9ff;
+    }
+    [data-theme=light] .grid .endpoint { color:#fff; }
+    body { font-family:'Segoe UI',Arial,sans-serif; padding:24px 12px 40px; }
+    header { border-top:2px solid var(--accent); padding-top:14px; }
+    h1 { font-size:clamp(21px,4vw,27px); font-weight:750; }
+    .card,.cal-head button,.grid button,.actions button,.manual input { border-radius:0; }
+    .month-label,#monthLabel,.weekdays div,.grid button,.total-row .n { font-family:var(--mono); }
+    .month-label,#monthLabel { color:var(--accent); }
+    .grid .endpoint { color:#170c08; }
+    .grid button:hover:not(:disabled) { border-color:var(--accent); }
+    .total-row { border-color:var(--line); }
+    @media (max-width:620px) { .card { padding:12px; } .months { gap:16px; } }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>Дни нетрудоспособности</h1>
+    <p class="sub">Расчёт количества дней по датам открытия и закрытия листка</p>
+  </header>
+
+  <div class="card manual">
+    <div>
+      <label for="startInput">Дата открытия</label>
+      <input type="date" id="startInput">
+    </div>
+    <div>
+      <label for="endInput">Дата закрытия</label>
+      <input type="date" id="endInput">
+    </div>
+    <div>
+      <label for="daysInput">Количество дней</label>
+      <input type="number" id="daysInput" min="1" step="1" style="width:90px;">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cal-head">
+      <button id="prevBtn" aria-label="Предыдущий месяц">‹</button>
+      <span></span>
+      <button id="nextBtn" aria-label="Следующий месяц">›</button>
+    </div>
+    <div class="months">
+      <div>
+        <div class="month-label" id="monthLabel0"></div>
+        <div class="weekdays" id="weekdays0"></div>
+        <div class="grid" id="grid0"></div>
+      </div>
+      <div>
+        <div class="month-label" id="monthLabel1"></div>
+        <div class="weekdays" id="weekdays1"></div>
+        <div class="grid" id="grid1"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="clearBtn">Сбросить</button>
+      <button id="todayBtn">К сегодняшней дате</button>
+    </div>
+  </div>
+
+  <div class="card result">
+    <div class="result-grid">
+      <div>
+        <p class="field-label">Открыт</p>
+        <p class="field-value" id="startOut">—</p>
+      </div>
+      <div>
+        <p class="field-label">Закрыт</p>
+        <p class="field-value" id="endOut">—</p>
+      </div>
+      <div class="total-row">
+        <span class="n" id="daysOut">—</span>
+        <span class="lbl" id="daysWord">всего дней нетрудоспособности</span>
+      </div>
+    </div>
+    <p class="hint">Клик по календарю: первый клик — дата открытия, второй — дата закрытия (либо введите даты вручную выше). Считаются оба дня включительно, как принято при подсчёте дней БЛ.</p>
+  </div>
+</div>
+
+<script>
+if (window.parent !== window) {
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent || event.data?.type !== 'medical-forms-theme') return;
+    const theme = event.data.theme;
+    if (theme === 'eva' || theme === 'light' || theme === 'graphite') {
+      document.documentElement.dataset.theme = theme;
+    }
+  });
+}
+(function(){
+  const monthNames=["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+  const wdNames=["пн","вт","ср","чт","пт","сб","вс"];
+  let view=new Date(); view.setDate(1);
+  let start=null,end=null;
+
+  const weekdays0=document.getElementById('weekdays0');
+  const weekdays1=document.getElementById('weekdays1');
+  [weekdays0,weekdays1].forEach(el=>{
+    wdNames.forEach(w=>{
+      const d=document.createElement('div');
+      d.textContent=w;
+      el.appendChild(d);
+    });
+  });
+
+  const monthLabel0=document.getElementById('monthLabel0');
+  const monthLabel1=document.getElementById('monthLabel1');
+  const grid0=document.getElementById('grid0');
+  const grid1=document.getElementById('grid1');
+  const startOut=document.getElementById('startOut');
+  const endOut=document.getElementById('endOut');
+  const daysOut=document.getElementById('daysOut');
+  const daysWord=document.getElementById('daysWord');
+  const startInput=document.getElementById('startInput');
+  const endInput=document.getElementById('endInput');
+  const daysInput=document.getElementById('daysInput');
+
+  function fmt(d){
+    return d.toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+  }
+  function toISO(d){
+    const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+  function sameDay(a,b){
+    return a&&b&&a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  }
+  function dayWord(n){
+    const mod10=n%10, mod100=n%100;
+    if(mod10===1 && mod100!==11) return 'день';
+    if(mod10>=2 && mod10<=4 && (mod100<10||mod100>=20)) return 'дня';
+    return 'дней';
+  }
+
+  function renderMonth(monthDate, labelEl, gridEl){
+    labelEl.textContent = monthNames[monthDate.getMonth()]+' '+monthDate.getFullYear();
+    gridEl.innerHTML='';
+    const first=new Date(monthDate.getFullYear(),monthDate.getMonth(),1);
+    const startOffset=(first.getDay()+6)%7;
+    const daysInMonth=new Date(monthDate.getFullYear(),monthDate.getMonth()+1,0).getDate();
+    const today=new Date();
+
+    for(let i=0;i<startOffset;i++){
+      const e=document.createElement('button');
+      e.className='empty';
+      e.disabled=true;
+      gridEl.appendChild(e);
+    }
+    for(let day=1; day<=daysInMonth; day++){
+      const d=new Date(monthDate.getFullYear(),monthDate.getMonth(),day);
+      const btn=document.createElement('button');
+      btn.textContent=day;
+      btn.type='button';
+
+      const isStart=sameDay(d,start), isEnd=sameDay(d,end);
+      const inRange = start && end && d>start && d<end;
+      const isToday=sameDay(d,today);
+
+      let cls=[];
+      if(isStart||isEnd) cls.push('endpoint');
+      else if(inRange) cls.push('in-range');
+      if(isToday) cls.push('today');
+      btn.className=cls.join(' ');
+
+      btn.setAttribute('aria-label', fmt(d));
+      btn.addEventListener('click', ()=>selectDate(d));
+      gridEl.appendChild(btn);
+    }
+  }
+
+  function render(){
+    const second=new Date(view.getFullYear(),view.getMonth()+1,1);
+    renderMonth(view, monthLabel0, grid0);
+    renderMonth(second, monthLabel1, grid1);
+  }
+
+  function selectDate(d){
+    if(!start || (start && end)){
+      start=d; end=null;
+    } else {
+      if(d<start){ end=start; start=d; } else { end=d; }
+    }
+    syncInputs();
+    render();
+    updateSummary();
+  }
+
+  function syncInputs(){
+    startInput.value = start? toISO(start) : '';
+    endInput.value = end? toISO(end) : '';
+  }
+
+  function updateSummary(){
+    startOut.textContent = start? fmt(start) : '—';
+    endOut.textContent = end? fmt(end) : (start? 'выберите дату' : '—');
+    if(start && end){
+      const days = Math.round((end - start)/86400000) + 1;
+      daysOut.textContent = days;
+      daysWord.textContent = dayWord(days) + ' нетрудоспособности';
+      daysInput.value = days;
+    } else {
+      daysOut.textContent = '—';
+      daysWord.textContent = 'всего дней нетрудоспособности';
+      daysInput.value='';
+    }
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', ()=>{view.setMonth(view.getMonth()-1); render();});
+  document.getElementById('nextBtn').addEventListener('click', ()=>{view.setMonth(view.getMonth()+1); render();});
+  document.getElementById('clearBtn').addEventListener('click', ()=>{start=null; end=null; syncInputs(); render(); updateSummary();});
+  document.getElementById('todayBtn').addEventListener('click', ()=>{view=new Date(); view.setDate(1); render();});
+
+  startInput.addEventListener('change', ()=>{
+    if(!startInput.value){ start=null; render(); updateSummary(); return; }
+    if(startInput.value){
+      const [y,m,d]=startInput.value.split('-').map(Number);
+      start=new Date(y,m-1,d);
+      if(end && end<start){ const t=start; start=end; end=t; syncInputs(); }
+      view=new Date(start.getFullYear(),start.getMonth(),1);
+      render(); updateSummary();
+    }
+  });
+  endInput.addEventListener('change', ()=>{
+    if(!endInput.value){ end=null; render(); updateSummary(); return; }
+    if(endInput.value){
+      const [y,m,d]=endInput.value.split('-').map(Number);
+      end=new Date(y,m-1,d);
+      if(start && end<start){ const t=start; start=end; end=t; syncInputs(); }
+      render(); updateSummary();
+    }
+  });
+
+  daysInput.addEventListener('change', ()=>{
+    const n=parseInt(daysInput.value,10);
+    if(!n || n<1) return;
+    if(start){
+      end=new Date(start);
+      end.setDate(end.getDate()+n-1);
+    } else if(end){
+      start=new Date(end);
+      start.setDate(start.getDate()-n+1);
+    } else {
+      start=new Date();
+      start.setHours(0,0,0,0);
+      end=new Date(start);
+      end.setDate(end.getDate()+n-1);
+    }
+    syncInputs();
+    view=new Date(start.getFullYear(),start.getMonth(),1);
+    render();
+    updateSummary();
+  });
+
+  render();
+  updateSummary();
+})();
+</script>
+</body>
+</html>

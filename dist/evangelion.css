@@ -1,0 +1,181 @@
+/* MSS // EVA console. Screen only: do not recolor the document or print tree. */
+@media screen {
+  :root {
+    color-scheme: dark;
+    --bg: #0c090a;
+    --eva-panel: #150f11;
+    --eva-raised: #1d1516;
+    --eva-field: #110d0f;
+    --eva-hover: #32201a;
+    --ink: #f3e7d8;
+    --muted: #baa99d;
+    --line: #634335;
+    --eva-grid: #422e29;
+    --teal: #ffab55;
+    --navy: #ffab55;
+    --eva-amber: #ffab55;
+    --eva-mint: #83e6ba;
+    --eva-red: #ffa096;
+    --eva-blue: #9acaff;
+    --eva-mono: Consolas, 'Liberation Mono', 'Courier New', monospace;
+  }
+  body { background:var(--bg); color:var(--ink); scrollbar-color:var(--line) var(--bg); }
+  ::selection { background:var(--eva-amber); color:var(--bg); }
+  .topbar {
+    min-height:66px; padding:12px clamp(14px,2.4vw,36px);
+    border-bottom:2px solid var(--eva-amber); background:#100b0d;
+
+  }
+  .brand { font-size:17px; font-weight:750; }
+  .brand small,.connection-status,.eyebrow,.lcars-tab-code,.lcars-tab-label small,
+  .period-summary,.ward-period-label,.ward-overview strong,.day-head,.ward-day-head,
+  .row-index,.time-chip,.date-picker-nav strong,.ward-event-time { font-family:var(--eva-mono); }
+  .brand small { color:var(--muted); }
+  .brandmark { color:var(--eva-amber); background:var(--eva-hover); border:1px solid var(--eva-amber); border-radius:0; }
+  .connection-status {
+    color:var(--eva-mint); border:1px solid #426854; background:#0f1915;
+    padding:5px 8px; font-size:11px; text-transform:uppercase;
+  }
+  .connection-status>span { background:var(--eva-mint); border-radius:0; transform:rotate(45deg); }
+  main { padding-inline:clamp(12px,2.4vw,36px); }
+  .lcars-sidebar { margin-bottom:18px; }
+  .sheet-tabs {
+    gap:2px; padding:3px; border:1px solid var(--line); background:var(--eva-panel);
+    scrollbar-color:var(--line) var(--eva-panel);
+  }
+  .sheet-tabs button,#tab-ward {
+    flex:1 0 auto; justify-content:flex-start; gap:9px; min-height:48px;
+    padding:7px clamp(8px,1vw,15px); color:var(--ink); background:var(--eva-panel);
+    border:1px solid transparent; border-radius:0; text-align:left;
+  }
+  .sheet-tabs button+button { border-left-color:var(--eva-grid); }
+  .sheet-tabs button:hover { background:var(--eva-hover); }
+  .sheet-tabs button.active { background:var(--eva-amber); border-color:var(--eva-amber); color:#160c07; }
+  .sheet-tabs .lcars-tab-code {
+    display:inline-flex!important; align-items:center; justify-content:center;
+    width:24px; height:24px; flex:none; border:1px solid var(--line);
+    color:var(--eva-amber); font-size:11px;
+  }
+  .lcars-tab-label,#tab-ward .lcars-tab-label { font-size:13px; font-weight:700; }
+  .sheet-tabs .lcars-tab-label small { display:block!important; font-size:9px; color:var(--muted); line-height:1.35; }
+  .sheet-tabs .active .lcars-tab-code,.sheet-tabs .active small { color:inherit; border-color:#834c22; }
+  .page-heading,.ward-heading {
+    padding:12px 14px 14px; border:1px solid var(--line); position:relative;
+    background:var(--eva-panel);
+  }
+  .page-heading::before,.ward-heading::before {
+    content:''; position:absolute; inset:-1px 14px auto auto; width:72px; height:4px;
+    background:repeating-linear-gradient(130deg,var(--eva-amber) 0 5px,transparent 5px 9px);
+    pointer-events:none;
+  }
+  .eyebrow,.ward-period-label { color:var(--eva-amber); letter-spacing:.07em; }
+  .ward-heading { margin-bottom:12px; }
+  .ward-overview { gap:12px; padding-block:10px; margin-bottom:14px; }
+  .ward-empty { padding:clamp(22px,5vw,48px) 18px; text-align:left; }
+  .ward-empty p { margin:8px 0 16px; }
+  .ward-empty h2 { margin:0; font-size:clamp(18px,2.4vw,25px); }
+  #ward-heading-title:focus-visible { outline:2px solid var(--eva-mint); outline-offset:4px; }
+  #eva-ward-summary { flex:0 1 660px; min-width:0; }
+  @media(max-width:720px){ #eva-ward-summary { flex:1 0 100%; } }
+  h1,.research-heading h2,.dialog-heading h2,.date-picker-heading h2,.ward-empty h2 { color:var(--ink); }
+  h1 { font-size:clamp(21px,2.25vw,32px); font-weight:750; }
+  button,.ward-pdf-download,.ward-main-actions button:not(.primary),.ward-time-controls>button {
+    background:var(--eva-raised); color:var(--ink); border-color:var(--line); border-radius:0;
+  }
+  button:hover,.ward-pdf-download:hover,.ward-main-actions button:not(.primary):hover,.ward-time-controls>button:hover {
+    background:var(--eva-hover); color:var(--ink); border-color:var(--eva-amber);
+  }
+  .primary,.date-picker-days button[aria-pressed=true] { background:var(--eva-amber); border-color:var(--eva-amber); color:#170c08; }
+  .primary:hover { background:#ffc080; border-color:#ffc080; color:#170c08; }
+  :is(button,input,select,textarea,summary,a,[tabindex]):focus-visible,.ward-pdf-download:focus-visible {
+    outline:2px solid var(--eva-mint); outline-offset:2px;
+  }
+  .sheet-tabs button:focus-visible { outline-offset:-4px; outline-color:var(--eva-mint); }
+  .sheet-tabs button.active:focus-visible { outline-color:#160c07; }
+  label,footer,.ward-help,.period-summary span,.date-note,.med-extra summary,.table-note,.result-note,
+  .ward-legend,.ward-legend span:last-child,.ward-heading p,.ward-overview span,.ward-overview p,
+  .ward-focus-mode .ward-feedback,.patient-context>span,.ward-empty p,.ward-patient-row p,
+  .ward-room-row button span,.ward-day-head span,.patient-view-details dt,.record-template-item small,
+  .record-template-categories nav button small,.record-template-categories nav button>span:last-child:not(:first-child),
+  .catalog-item small,.scales-layout nav h3,.catalog-group h3,.dialog-heading p { color:var(--muted); }
+  input,select,textarea,option,optgroup { background:var(--eva-field); color:var(--ink); border-color:var(--line); border-radius:0; }
+  input::placeholder,textarea::placeholder { color:#b29c90; }
+  input:disabled { background:#262021; color:var(--muted); }
+  .form-relevant { background:#241813!important; border-color:#986137!important; }
+  .field-hint-note { color:var(--eva-amber); }
+  .patient-context,.patient-panel,.workspace,.ward-empty,.utility-dialog,.date-picker-dialog,
+  .event-view-body,.event-template-bar,.record-template-preview-body,.exam-fields,.representative-editor,
+  .shared-summary,.table-note,.result-scroll,.ward-timeline-scroll,#calculator-panel iframe {
+    background:var(--eva-panel); border-color:var(--line); border-radius:0;
+  }
+  .patient-panel summary,.representative-editor summary,.shared-summary,.patient-view-details dd,
+  .scale-heading h3,.record-template-layout h3,.event-template-bar strong { color:var(--ink); }
+  .patient-panel summary:after,.period-summary strong,.table-note b,.step b,.ward-overview strong,
+  .catalog-group h3,.scale-result strong,.date-picker-nav strong { color:var(--eva-amber); }
+  .step b,.table-note,.shared-summary { background:var(--eva-raised); }
+  .step b { border-radius:0; border-color:var(--line); }
+  .utility-dialog,.date-picker-dialog { background:var(--eva-raised); box-shadow:0 16px 55px #000b; }
+  .utility-dialog::backdrop,.date-picker-dialog::backdrop { background:#080506bd; }
+  .table-scroll,.research-table-scroll,.ward-timeline-scroll {
+    position:relative; scrollbar-color:var(--line) var(--bg);
+  }
+  #editor .delete { border-color:#81504e; border-radius:0; }
+  .sheet-tabs #tab-ward { min-height:48px; }
+  #editor th,#editor td,#ward-timeline th,#ward-timeline td { border-color:var(--eva-grid); color:var(--ink); background:var(--eva-panel); }
+  #editor th,#ward-timeline .ward-day-head,#ward-timeline thead .ward-label-col { color:var(--eva-amber); background:var(--eva-raised); }
+  #editor th small,.ward-day-head small { color:var(--muted); }
+  #editor .weekend,#ward-timeline .ward-day-head.weekend { background:#23191b; }
+  #editor .today-head,#ward-timeline th.ward-current-day { color:var(--eva-amber); background:#392419; }
+  .ward-day-head strong,#ward-timeline th.ward-current-day strong { color:inherit; }
+  .med-col { box-shadow:3px 0 0 var(--eva-grid); }
+  .time-chip,.preset-row button,.date-picker-open,.ward-fold,.add-button { color:var(--eva-amber); background:var(--eva-hover); border-color:var(--line); border-radius:0; }
+  .off-mark,.row-index { color:var(--muted); }
+  .frequency-line,.ward-overview { border-color:var(--line); }
+  .delete,.delete:hover,.error,.catalog-error,.ward-error,.date-picker-error,.patient-context .ward-error,.ward-dialog-actions .ward-danger { color:var(--eva-red)!important; }
+  .delete:hover,.ward-dialog-actions .ward-danger,#editor .invalid .med-col,#editor .study-invalid td:first-child { background:#391d20; }
+  .catalog-item,.scale-choice,.date-picker-days button,.scale-result { background:var(--eva-field); color:var(--ink); border-radius:0; border-color:var(--line); }
+  .catalog-item:hover,.scale-choice:hover,.date-picker-days button:hover,.add-button:hover { background:var(--eva-hover); color:var(--eva-amber); }
+  .scale-choice.active,.record-template-item[aria-pressed=true],.record-template-categories nav button[aria-pressed=true] { background:var(--eva-hover); color:var(--eva-amber); border-color:var(--eva-amber); border-radius:0; }
+  a,.date-picker-days button[aria-current=date] { color:var(--eva-blue); }
+  .date-picker-days button[aria-current=date] { border-color:var(--eva-blue); }
+  .date-picker-days button[aria-pressed=true] { color:#170c08; }
+  #ward-timeline .ward-current-day { box-shadow:inset 1px 0 #aa7345,inset -1px 0 #aa7345; }
+  #ward-timeline .ward-room-row>th { background:var(--eva-hover); }
+  #ward-timeline .ward-label-col,#ward-timeline .ward-subtrack>.ward-label-col { background:var(--eva-raised); }
+  #ward-timeline .ward-patient-row.selected-patient>.ward-label-col { box-shadow:inset 3px 0 var(--eva-mint); }
+  #ward-timeline .ward-cell { background:var(--eva-field); }
+  #ward-timeline .ward-cell.hospital-day { background:var(--eva-panel); }
+  #ward-timeline .ward-cell:hover { background:var(--eva-hover); }
+  .ward-room-row button,.ward-patient-name,.ward-patient-name:hover,.ward-add-event { background:transparent; color:var(--ink); }
+  .ward-cell:hover>.ward-add-event,.ward-add-event:focus-visible { background:var(--eva-hover); color:var(--eva-amber); border-color:var(--line); }
+  [data-kind=diary] { --track:#89d8ee; }
+  [data-kind=operation] { --track:#ffa096; }
+  [data-kind=instrumental] { --track:#ffd18e; }
+  [data-kind=laboratory] { --track:#83e6ba; }
+  [data-kind=procedure] { --track:#d4b8ff; }
+  [data-kind=other] { --track:#d2c2b9; }
+  .ward-event { --track-bg:color-mix(in srgb,var(--track),var(--eva-field) 86%); color:var(--ink); border-radius:0; }
+  .ward-admission { background:#172a23; color:var(--eva-mint); }
+  .ward-discharge { background:#34211a; color:var(--eva-amber); }
+  #calculator-panel iframe { border:1px solid var(--line); }
+  @media(max-width:760px) {
+    .topbar { gap:8px; }
+    .connection-status { font-size:9px; }
+    .sheet-tabs button { flex:none; padding-inline:8px; }
+    .sheet-tabs .lcars-tab-label small { display:none!important; }
+    .page-heading,.ward-heading { padding-inline:10px; }
+    .patient-context>label { min-width:min(100%,260px); }
+  }
+}
+
+/* Graphite reuses the dark controls with a cooler, neutral palette. */
+@media screen {
+  :root[data-theme=graphite] {
+    --bg:#12161d; --eva-panel:#1c2430; --eva-raised:#253142;
+    --eva-field:#171e29; --eva-hover:#2a384b; --eva-grid:#36465b;
+    --ink:#e7edf5; --muted:#aebccd; --line:#52627a;
+    --teal:#9dc9ff; --navy:#9dc9ff; --eva-amber:#9dc9ff;
+  }
+  [data-theme=graphite] .topbar { background:var(--eva-field); }
+  [data-theme=graphite] .sheet-tabs .active .lcars-tab-code { border-color:#355577; }
+}

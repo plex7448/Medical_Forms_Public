@@ -1,0 +1,93 @@
+"""Theme selection in server and single-file builds, with no network writes."""
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+KEY = 'medical-forms-theme'
+COLORS = {'eva': 'rgb(12, 9, 10)', 'light': 'rgb(244, 246, 248)', 'graphite': 'rgb(18, 22, 29)'}
+
+with tempfile.TemporaryDirectory(prefix='mss-themes-') as tmp:
+    app = Path(tmp) / 'app'
+    shutil.copytree(ROOT, app, ignore=shutil.ignore_patterns('.git', 'data', 'runtime', '*.log', '__pycache__'))
+    server = subprocess.Popen(['node', '-e', "require(process.argv[1]).createApp().then(s=>s.listen(0,'127.0.0.1',()=>console.log(s.address().port)))", str(app/'server.cjs')], stdout=subprocess.PIPE, text=True)
+    try:
+        assert server.stdout is not None
+        origin = 'http://127.0.0.1:' + server.stdout.readline().strip()
+        assert origin.rsplit(':', 1)[1].isdigit(), 'The local app did not start'
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            for url, width in ((origin+'/', 1440), ((app/'medication-sheet.html').as_uri(), 360)):
+                context = browser.new_context(viewport={'width': width, 'height': 850})
+                outbound, writes, errors = [], [], []
+                def route_local(route):
+                    if not route.request.url.startswith((origin+'/', 'file://', 'data:', 'blob:')):
+                        outbound.append(route.request.url)
+                        return route.abort()
+                    if route.request.method != 'GET':
+                        writes.append(route.request.url)
+                    return route.continue_()
+                context.route('**/*', route_local)
+                page = context.new_page()
+                page.on('pageerror', lambda error: errors.append(str(error)))
+                page.goto(url)
+                picker = page.get_by_label('Оформление')
+                expect(picker).to_be_visible(timeout=2000)
+                expect(picker).to_have_value('eva')
+                expect(picker.locator('option')).to_have_count(3)
+                page.locator('#tab-research').click()
+                page.locator('.patient-panel summary').click()
+                patient = page.locator('#patient')
+                patient.fill('Тестовый пациент')
+                for name, color in COLORS.items():
+                    picker.select_option(name)
+                    expect(page.locator('html')).to_have_attribute('data-theme', name)
+                    expect(page.locator('body')).to_have_css('background-color', color)
+                    expect(page.locator('#tab-research')).to_have_attribute('aria-selected', 'true')
+                    expect(patient).to_have_value('Тестовый пациент')
+                    bounds = picker.bounding_box()
+                    assert bounds and bounds['x'] + bounds['width'] <= width
+                page.locator('#tab-calculator').click()
+                frame = page.frame_locator('#calculator-frame')
+                frame.locator('#startInput').fill('2024-02-28')
+                frame.locator('#endInput').fill('2024-03-01')
+                for name, color in COLORS.items():
+                    picker.select_option(name)
+                    expect(frame.locator('body')).to_have_css('background-color', color)
+                    expect(frame.locator('#daysOut')).to_have_text('3')
+                frame.locator('body').evaluate("window.dispatchEvent(new MessageEvent('message', {data:{type:'medical-forms-theme', theme:'light'}, source:window}))")
+                expect(frame.locator('body')).to_have_css('background-color', COLORS['graphite'])
+                page.reload()
+                expect(picker).to_have_value('graphite')
+                expect(page.locator('body')).to_have_css('background-color', COLORS['graphite'])
+                page.emulate_media(media='print')
+                page.evaluate("dispatchEvent(new Event('beforeprint'))")
+                paper = page.locator('.official-page').first
+                expect(paper).to_be_visible()
+                def print_css():
+                    return paper.evaluate("el => [el, ...el.querySelectorAll('*')].map(e => {const s=getComputedStyle(e); return [s.backgroundColor,s.color,s.fontFamily]})")
+                before = print_css()
+                for name in COLORS:
+                    picker.evaluate('(element, value) => {element.value=value; element.dispatchEvent(new Event("change", {bubbles:true}));}', name)
+                    assert print_css() == before, f'Print colors or fonts changed for {name}'
+                page.emulate_media(media='screen')
+                page.evaluate('(key) => localStorage.setItem(key,"bogus")', KEY)
+                page.reload()
+                expect(picker).to_have_value('eva')
+                assert not errors and not outbound and not writes, (errors, outbound, writes)
+                context.close()
+            blocked_storage = browser.new_context()
+            blocked_storage.add_init_script("Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Denied', 'SecurityError'); } });")
+            page = blocked_storage.new_page()
+            page.goto(origin+'/')
+            picker = page.get_by_label('Оформление')
+            expect(picker).to_have_value('eva')
+            picker.select_option('light')
+            expect(page.locator('body')).to_have_css('background-color', COLORS['light'])
+            browser.close()
+        print('Themes: all presets, navigation, reload, invalid/blocked storage, mobile, unchanged print and no outbound traffic or writes.')
+    finally:
+        server.terminate()
+        server.wait(timeout=10)

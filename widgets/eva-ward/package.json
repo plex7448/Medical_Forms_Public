@@ -1,0 +1,15 @@
+{
+  "name": "mss-eva-ward",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "esbuild main.tsx --bundle --minify --jsx=automatic --loader:.css=text --define:process.env.NODE_ENV=\\\"production\\\" --legal-comments=inline --log-override:ignored-bare-import=silent --outfile=../../dist/eva-ward.js"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "esbuild": "0.28.2",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "@ui-sdk/core": "0.1.0-beta.24"
+  }
+}
