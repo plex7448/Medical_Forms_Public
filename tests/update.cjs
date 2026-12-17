@@ -108,6 +108,7 @@ for(const crash of [false,true])test(crash?'failed launch immediately restarts o
  await new Promise(r=>reserve.close(r));const origin='http://127.0.0.1:'+port;
  for(const name of appFiles){await fs.mkdir(path.dirname(path.join(root,name)),{recursive:true});await fs.copyFile(path.join(__dirname,'..',name),path.join(root,name));}
  await fs.rename(path.join(root,'server.cjs'),path.join(root,'actual-server.cjs'));
+ await fs.writeFile(path.join(root,'version.json'),JSON.stringify({version:'v1.2.1',protocol:1}));
  await fs.writeFile(path.join(root,'dist/index.html'),'old fixture');
  const entry=crash?'process.exit(41)':'require("./actual-server.cjs").runManaged()';
  const runtime=process.platform==='win32'?'runtime/win-x64/node.exe':'runtime/linux-x64/node';
@@ -120,7 +121,7 @@ for(const crash of [false,true])test(crash?'failed launch immediately restarts o
  t.after(async()=>{if(child){child.kill();await closed(child);}});start();
  const get=async route=>{const res=await fetch(origin+route,{headers});return res.ok&&res.json();};
  const post=(route,body,from=origin)=>fetch(origin+route,{method:'POST',headers:{...headers,Origin:from},body:JSON.stringify(body)});
- const original=await until(()=>get('/api/update/status'));assert.equal(original.version,'0.0.0-experiment');
+ const original=await until(()=>get('/api/update/status'));assert.equal(original.version,'v1.2.1');
  assert.equal((await post('/api/update/check',{},'https://example.com')).status,403);
  assert.equal((await post('/api/update/install',{ticket:'not-confirmed'})).status,400);
  const keep=path.join(root,'data','local-settings.txt');await fs.writeFile(keep,'persisted');
