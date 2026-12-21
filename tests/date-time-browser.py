@@ -17,7 +17,8 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         assert port.isdigit(), 'Local server did not start'
         origin = f'http://127.0.0.1:{port}'
         browser = pw.chromium.launch()
-        context = browser.new_context(locale='en-US', timezone_id='UTC')
+        context = browser.new_context(locale='en-US', timezone_id='America/Los_Angeles')
+        context.grant_permissions(['clipboard-read', 'clipboard-write'], origin=origin)
         errors, writes = [], []
         context.route('**/*', lambda route: route.continue_() if route.request.url.startswith(origin+'/') else route.abort())
         response = context.request.post(origin+'/api/patients', headers={'X-Medical-Forms': '1'}, data={
@@ -80,7 +81,49 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
 
         saved_time = page.get_by_role('textbox', name='Время приёма 1, препарат 1', exact=True)
         expect(saved_time).to_have_value('13:24')
-        saved_time.fill('24:00')
+        saved_native = page.locator('#rows [data-time="0"]').first
+        saved_time.press('ControlOrMeta+a')
+        saved_time.press('Backspace')
+        saved_time.press_sequentially('0930')
+        saved_time.press('Tab')
+        expect(saved_time).to_have_value('09:30', timeout=1500)
+        expect(saved_native).to_have_value('09:30')
+        expect(page.locator('#patient-save-status')).to_contain_text('Сохранено в patients.json')
+        assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['09:30']
+
+        page.evaluate("navigator.clipboard.writeText('1845')")
+        saved_time.press('ControlOrMeta+a')
+        saved_time.press('ControlOrMeta+v')
+        expect(saved_native).to_have_value('18:45')
+        saved_time.press('Enter')
+        expect(saved_time).to_have_value('18:45')
+        expect(page.locator('#patient-save-status')).to_contain_text('Сохранено в patients.json')
+        assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['18:45']
+
+        writes.clear()
+        saved_time.press('Home')
+        saved_time.press('ArrowRight')
+        saved_time.press('Delete')
+        expect(saved_time).to_have_value('1:45')
+        expect(saved_native).to_have_value('18:45')
+        saved_time.press('7')
+        expect(saved_time).to_have_value('17:45')
+        saved_time.press('Tab')
+        expect(page.locator('#patient-save-status')).to_contain_text('Сохранено в patients.json')
+        assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['17:45']
+
+        writes.clear()
+        for draft in ['093', '2400', '1260']:
+            saved_time.press('ControlOrMeta+a')
+            saved_time.press('Backspace')
+            saved_time.press_sequentially(draft)
+            saved_time.press('Tab')
+            expect(saved_time).to_have_attribute('aria-invalid', 'true')
+            expect(saved_native).to_have_value('17:45')
+        page.wait_for_timeout(900)
+        assert not writes, writes
+        assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['17:45']
+
         page.locator('#print').click()
         assert page.locator('#result').is_hidden(), 'Invalid time must block preview, not print the last committed time'
         expect(saved_time).to_be_focused()
@@ -116,13 +159,16 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         page.locator('#add-research').click()
         study = page.locator('#research-rows tr').last
         study.get_by_role('textbox', name='Дата выполнения', exact=True).fill('18.03.2026')
-        study.get_by_role('textbox', name='Время выполнения', exact=True).fill('21:07')
+        study_time = study.get_by_role('textbox', name='Время выполнения', exact=True)
+        study_time.fill('2107')
+        study_time.press('Tab')
+        expect(study_time).to_have_value('21:07')
         expect(study.locator('[data-study-field="performedDate"]')).to_have_value('2026-03-18')
         expect(study.locator('[data-study-field="performedTime"]')).to_have_value('21:07')
 
         page.locator('#open-catalog').click()
         catalog = page.locator('#catalog-dialog')
-        catalog.get_by_role('textbox', name='Приём 1', exact=True).fill('18:37')
+        catalog.get_by_role('textbox', name='Приём 1', exact=True).fill('1837')
         catalog.locator('#preset-frequency').select_option('2')
         expect(catalog.get_by_role('textbox', name='Приём 1', exact=True)).to_have_value('18:37')
         expect(catalog.get_by_role('textbox', name='Приём 2', exact=True)).to_have_value('')
@@ -140,7 +186,10 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         page.locator('#open-medication-sheet-templates').click()
         template = page.locator('#sheet-templates-dialog')
         template.get_by_role('button', name='Создать с нуля').click()
-        template.locator('#sheet-template-rows').get_by_role('textbox', name='Приём 1', exact=True).fill('22:17')
+        template_time = template.locator('#sheet-template-rows').get_by_role('textbox', name='Приём 1', exact=True)
+        template_time.fill('2217')
+        template_time.press('Tab')
+        expect(template_time).to_have_value('22:17')
         expect(template.locator('[data-template-time]')).to_have_value('22:17')
         page.locator('#sheet-template-close').click()
 
@@ -163,7 +212,7 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         ward.locator('button[type=submit]').click()
         expect(ward).to_be_visible()
         expect(ward_time).to_be_focused()
-        ward_time.fill('23:59')
+        ward_time.fill('2359')
         ward.locator('button[type=submit]').click()
         expect(ward).to_be_hidden()
         data = json.loads((app/'data/patients.json').read_text())['patients'][0]

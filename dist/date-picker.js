@@ -9,7 +9,10 @@ function parseDate(value,allowISO=false){
  const date=match?`${match[3]}-${match[2]}-${match[1]}`:allowISO?value:'';
  return date.slice(0,4)!=='0000'&&Schedule.validDate(date)?date:null;
 }
-const parseTime=value=>/^([01]\d|2[0-3]):[0-5]\d$/.test(value)?value:null;
+function parseTime(value){
+ const match=/^([01]\d|2[0-3]):?([0-5]\d)$/.exec(value);
+ return match?`${match[1]}:${match[2]}`:null;
+}
 const constraintAttrs=['required','min','max','step','value'];
 function mirrorAttr(from,to,key){if(from.hasAttribute(key))to.setAttribute(key,from.getAttribute(key));else to.removeAttribute(key);}
 
@@ -126,6 +129,7 @@ function bind(input){
   if(validate(Boolean(error.textContent),true,value)&&value)setValue(value);
  });
  function finish(){
+  // Format compact times only on commit so typing, selection and deletion stay native.
   const value=fromView();
   if(validate(true,true,value)){view.value=formatValue(value);setValue(value);}
   notifyChange();
