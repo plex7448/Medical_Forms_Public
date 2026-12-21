@@ -2,6 +2,7 @@
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -93,6 +94,57 @@ class DateDisplay(unittest.TestCase):
         self.assertIn('31.12.2025          Подпись пациента', self.word_text(document))
         rendered = self.page.evaluate('() => ExtraForms.renderForm' + expr)
         self.assertIn('31.12.2025', rendered)
+
+    def test_consent_physician_signature_follows_patient_signature_in_preview_and_print(self):
+        doctor = 'Тестов <А. & Б.>'
+        self.open_consent_preview(doctor)
+        self.assert_consent_signature_paragraphs(
+            self.page.locator('#official-output .consent-page p').all_text_contents(), doctor)
+        # Rebuild through the print button; suppress only the native print dialog.
+        self.page.evaluate('''() => {
+            window.print = () => { document.body.dataset.testPrinted = 'yes'; };
+            document.querySelector('#official-output').replaceChildren();
+        }''')
+        self.page.locator('#result-print').click()
+        expect(self.page.locator('body')).to_have_attribute('data-test-printed', 'yes')
+        self.page.emulate_media(media='print')
+        expect(self.page.locator('#official-output .consent-page')).to_be_visible()
+        self.assert_consent_signature_paragraphs(
+            self.page.locator('#official-output .consent-page p').all_text_contents(), doctor)
+
+    def test_consent_docx_physician_signature_follows_patient_signature(self):
+        self.open_consent_preview('Тестов <А. & Б.>')
+        self.assert_consent_signature_paragraphs(self.download_consent_paragraphs(), 'Тестов <А. & Б.>')
+
+    def test_consent_leaves_physician_name_blank_without_current_doctor(self):
+        self.open_consent_preview('   ')
+        self.assert_consent_signature_paragraphs(
+            self.page.locator('#official-output .consent-page p').all_text_contents(), r'_{8,}', blank=True)
+        self.assert_consent_signature_paragraphs(self.download_consent_paragraphs(), r'_{8,}', blank=True)
+
+    def open_consent_preview(self, doctor):
+        self.page.locator('#tab-consent').click()
+        self.page.locator('.patient-panel > summary').click(timeout=3000)
+        set_date(self.page, '#documentDate', DATE)
+        self.page.locator('#patient').fill('Синтетический пациент')
+        self.page.locator('#doctor').fill(doctor)
+        self.page.locator('#operation').fill('Синтетическая операция')
+        self.page.locator('[data-generate="consent"]').click()
+        expect(self.page.locator('#official-output .consent-page')).to_be_visible()
+
+    def download_consent_paragraphs(self):
+        with self.page.expect_download() as downloaded:
+            self.page.locator('#result-docx').click()
+        with ZipFile(downloaded.value.path()) as package:
+            self.assertIsNone(package.testzip())
+            document = ET.fromstring(package.read('word/document.xml'))
+        return [self.word_text(p) for p in document.findall('w:body/w:p', WORD)]
+
+    def assert_consent_signature_paragraphs(self, paragraphs, doctor, *, blank=False):
+        patient, physician = paragraphs[-2:]
+        self.assertRegex(patient, r'^31\.12\.2025\s+Подпись пациента/законного представителя: _{20}$')
+        name = doctor if blank else re.escape(doctor)
+        self.assertRegex(physician, rf'^Врач: {name}\s+Подпись врача: _{{8,}}$')
 
     @staticmethod
     def word_text(element):

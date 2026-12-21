@@ -69,7 +69,7 @@ $('.patient-panel').addEventListener('input',()=>{dirty=true;updateShared();refr
 rows.push(newRow());renderRows();studies.push(newStudy());renderStudies();updateVkFields();refreshFieldHints();
 
 function refreshFieldHints(){
- const maps={medications:['patient','birth','record','ward','diagnosis','allergy','regime','diet'],research:['patient','birth','record','ward','diagnosis','allergy','regime','diet','doctor'],consent:['patient','birth','address','department','ward','documentDate'],blood:['patient','birth','record','department','diagnosis','doctor','documentDate','institution','institutionAddress'],vk:['patient','birth','record','address','department','diagnosis','doctor','documentDate','workplace','profession','snils','doctorPhone']};
+ const maps={medications:['patient','birth','record','ward','diagnosis','allergy','regime','diet'],research:['patient','birth','record','ward','diagnosis','allergy','regime','diet','doctor'],consent:['patient','birth','address','department','ward','doctor','documentDate'],blood:['patient','birth','record','department','diagnosis','doctor','documentDate','institution','institutionAddress'],vk:['patient','birth','record','address','department','diagnosis','doctor','documentDate','workplace','profession','snils','doctorPhone']};
  const used=new Set(maps[activeSheet]);if(activeSheet==='blood'&&!$('#birth').value)used.add('age');
  for(const id of sharedIds)$('#'+id).classList.toggle('form-relevant',used.has(id));
  document.querySelectorAll('[data-extra]').forEach(e=>{const section=e.closest('[data-vk-request]');e.classList.toggle('form-relevant',e.dataset.extra===activeSheet&&(!section||!section.hidden));});
