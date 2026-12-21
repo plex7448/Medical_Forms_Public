@@ -1,0 +1,193 @@
+/* Screen-only workbench palettes. Document previews keep their paper styling. */
+@media screen {
+  :root[data-theme=neutral-black] {
+    color-scheme: dark;
+    --bg: #181818;
+    --ink: #ededed;
+    --muted: #b5b5b5;
+    --line: #454545;
+    --control-border: #747474;
+    --surface: #222;
+    --raised: #2c2c2c;
+    --field: #191919;
+    --hover: #393939;
+    --weekend: #383838;
+    --disabled: #343434;
+    --selected: #454545;
+    --accent: #dedede;
+    --accent-hover: #fff;
+    --on-accent: #181818;
+    --focus-ring: #e0e0e0;
+    --alert: #ffadb4;
+    --alert-surface: #392428;
+  }
+  :root[data-theme=neutral-white] {
+    color-scheme: light;
+    --bg: #f8f8f8;
+    --ink: #242424;
+    --muted: #585858;
+    --line: #d3d3d3;
+    --control-border: #858585;
+    --surface: #fff;
+    --raised: #f0f0f0;
+    --field: #fff;
+    --hover: #e8e8e8;
+    --weekend: #e2e2e2;
+    --disabled: #eaeaea;
+    --selected: #d5d5d5;
+    --accent: #373737;
+    --accent-hover: #171717;
+    --on-accent: #fff;
+    --focus-ring: #444;
+    --alert: #943d4a;
+    --alert-surface: #fff3f4;
+  }
+  :root[data-theme|=neutral] {
+    --navy: var(--ink);
+    --teal: var(--accent);
+  }
+  [data-theme|=neutral] :is(body, .ward-timeline-scroll) {
+    scrollbar-color: var(--control-border) var(--bg);
+  }
+  /* The EVA-only shadow widgets have native equivalents wired to the same ward state. */
+  [data-theme|=neutral] :is(#eva-ward-summary, #eva-ward-range) { display: none; }
+  [data-theme|=neutral] .ward-overview>div { display: flex !important; }
+  [data-theme|=neutral] :is(#ward-status, .ward-time-controls label:has(> #ward-span)) { display: block !important; }
+  [data-theme|=neutral] a:not(.official-page *) { color: var(--ink); }
+  [data-theme|=neutral] ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  [data-theme|=neutral] :is(
+    .topbar, .patient-panel, .patient-context, .workspace, .utility-dialog,
+    .date-picker-dialog, .ward-empty
+  ) {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  [data-theme|=neutral] :is(.utility-dialog, .date-picker-dialog) {
+    box-shadow: 0 16px 60px #0005;
+  }
+  [data-theme|=neutral] :is(.utility-dialog, .date-picker-dialog)::backdrop {
+    background: #0007;
+  }
+  [data-theme|=neutral] :is(
+    h1, .patient-panel summary, .period-summary strong, .table-note b, .dialog-heading h2,
+    .date-picker-heading h2, .date-picker-nav strong, .ward-overview strong, .ward-empty h2,
+    .ward-day-head strong, .patient-view-details dd, .event-template-bar strong, .record-template-layout h3,
+    .scale-heading h3, .scale-result strong, .representative-editor summary, .result-toolbar a
+  ) { color: var(--ink); }
+  [data-theme|=neutral] :is(
+    label, .eyebrow, .row-index, .date-note, .med-extra summary,
+    .field-hint-note, .catalog-item small, .catalog-group h3, .scales-layout nav h3, .scale-result,
+    .off-mark, footer, .ward-overview span, .ward-overview p, .ward-period-label, .ward-feedback,
+    .ward-legend, .ward-legend span:last-child, .ward-help, .ward-empty p, .patient-view-details dt,
+    .patient-context>span, .ward-day-head span, .ward-day-head small, .ward-room-row button span,
+    .ward-patient-row p, .record-template-categories nav button small
+  ) { color: var(--muted); }
+  [data-theme|=neutral] .patient-panel summary::after { color: var(--muted); }
+  [data-theme|=neutral] :is(
+    .table-note, .shared-summary, .event-template-bar, .event-view-body, .record-template-preview-body, .result-scroll
+  ) {
+    background: var(--raised);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  [data-theme|=neutral] :is(
+    .ward-overview, .ward-dialog-actions, .patient-view-details dt, .patient-view-details dd,
+    .ward-timeline-scroll, .frequency-line
+  ) { border-color: var(--line); }
+  [data-theme|=neutral] :is(input, select, textarea, option, optgroup) {
+    background: var(--field);
+    border-color: var(--control-border);
+    color: var(--ink);
+    accent-color: var(--accent);
+  }
+  [data-theme|=neutral] :is(input, textarea)::placeholder { color: var(--muted); }
+  [data-theme|=neutral] .form-relevant {
+    background: var(--raised) !important;
+    border-color: var(--control-border) !important;
+  }
+  [data-theme|=neutral] :is(
+    button, .ward-main-actions button:not(.primary), .ward-time-controls>button, .ward-pdf-download,
+    .catalog-item, .scale-choice, .date-picker-days button, .time-chip, .step b, .brandmark
+  ) {
+    background: var(--raised);
+    color: var(--ink);
+    border-color: var(--control-border);
+  }
+  [data-theme|=neutral] :is(
+    button:not(:disabled), .ward-pdf-download:not([aria-disabled=true])
+  ):hover { background: var(--hover); border-color: var(--accent); color: var(--ink); }
+  [data-theme|=neutral] :is(
+    .primary, .date-picker-days button[aria-pressed=true]
+  ) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  [data-theme|=neutral] :is(
+    .primary, .date-picker-days button[aria-pressed=true]
+  ):not(:disabled):hover { background: var(--accent-hover); color: var(--on-accent); }
+  [data-theme|=neutral] :is(
+    .sheet-tabs button:not(.active), .ward-room-row button:not(:hover), .ward-patient-name:not(:hover)
+  ) { background: var(--bg); border-color: transparent; color: var(--muted); }
+  [data-theme|=neutral] :is(
+    .sheet-tabs button.active, .scale-choice.active, .record-template-categories nav button[aria-pressed=true],
+    .record-template-item[aria-pressed=true]
+  ) { background: var(--selected); color: var(--ink); border-color: var(--control-border); }
+  [data-theme|=neutral] .sheet-tabs button.active {
+    box-shadow: inset 0 -3px var(--accent);
+  }
+  [data-theme|=neutral] :is(
+    input, select, textarea, button, .primary, .date-picker-days button
+  ):disabled {
+    background: var(--disabled);
+    color: var(--muted);
+    border-color: var(--line);
+  }
+  [data-theme|=neutral] :is(
+    button, input, select, textarea, summary, a, .table-scroll, .ward-timeline-scroll
+  ):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+  [data-theme|=neutral] :is(#editor, .research-editor-table, #ward-timeline) :is(th, td) {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  [data-theme|=neutral] :is(#editor, .research-editor-table, #ward-timeline) th,
+  [data-theme|=neutral] #ward-timeline :is(.ward-label-col, .ward-room-row>th) {
+    background: var(--raised);
+  }
+  [data-theme|=neutral] #editor th small { color: var(--muted); }
+  [data-theme|=neutral] #editor .med-col { box-shadow: 3px 0 var(--line); }
+  [data-theme|=neutral] :is(#editor, #ward-timeline) .weekend {
+    background: var(--weekend);
+    border-top: 2px solid var(--control-border);
+  }
+  [data-theme|=neutral] #editor .today-head,
+  [data-theme|=neutral] #ward-timeline th.ward-current-day {
+    background: var(--selected);
+    box-shadow: inset 0 3px var(--accent);
+  }
+  [data-theme|=neutral] #ward-timeline .ward-current-day:not(th) {
+    box-shadow: inset 1px 0 var(--control-border), inset -1px 0 var(--control-border);
+  }
+  [data-theme|=neutral] #ward-timeline .selected-patient>.ward-label-col {
+    background: var(--selected);
+    box-shadow: inset 4px 0 var(--accent);
+  }
+  [data-theme|=neutral] #ward-timeline .ward-cell:not(.hospital-day) { background: var(--bg); }
+  [data-theme|=neutral] #ward-timeline .ward-cell:hover { background: var(--hover); }
+  /* Keep semantic error and ward-category cues independent of the chrome palette. */
+  [data-theme|=neutral] :is(.error, .catalog-error, .ward-error) { color: var(--alert) !important; }
+  [data-theme|=neutral] :is(.date-picker-error, .delete, .delete:hover, .ward-dialog-actions .ward-danger) { color: var(--alert); }
+  [data-theme|=neutral] :is(.delete:hover, .ward-dialog-actions .ward-danger) { background: var(--alert-surface); }
+  [data-theme|=neutral] #editor :is(.invalid .med-col, .study-invalid td:first-child) { background: var(--alert-surface); }
+  [data-theme|=neutral] .temporal-entry[aria-invalid=true] { border-color: var(--alert); }
+  [data-theme|=neutral] .ward-event {
+    background: color-mix(in srgb, var(--track) 24%, var(--surface));
+    border-color: var(--track);
+    color: var(--ink);
+  }
+  [data-theme|=neutral] .ward-event:hover { background: color-mix(in srgb, var(--track) 35%, var(--surface)); }
+  [data-theme|=neutral] :is(.ward-event-time, .ward-track-kind) {
+    color: color-mix(in srgb, var(--track) 38%, var(--ink));
+  }
+}
