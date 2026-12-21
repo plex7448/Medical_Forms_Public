@@ -282,6 +282,17 @@
       --ink:#eef5ff; --paper:#0d192d; --card:#162942; --line:#536d91;
       --accent:#a9d2ff; --accent-soft:#243f63; --muted:#b3c5df; --focus:#a9d2ff;
     }
+    :root[data-theme=neutral-black] {
+      --ink:#ededed; --paper:#181818; --card:#222; --line:#747474;
+      --accent:#dedede; --accent-soft:#3c3c3c; --muted:#b5b5b5; --focus:#e0e0e0;
+    }
+    :root[data-theme=neutral-white] {
+      color-scheme:light;
+      --ink:#242424; --paper:#f8f8f8; --card:#fff; --line:#858585;
+      --accent:#373737; --accent-soft:#e2e2e2; --muted:#585858; --focus:#444;
+    }
+    [data-theme=neutral-black] .grid .endpoint,
+    [data-theme=neutral-white] .grid .endpoint { color:var(--paper); }
     :is([data-theme=light],[data-theme=paper],[data-theme=mint]) .grid .endpoint { color:#fff; }
     body { font-family:&#x27;Segoe UI&#x27;,Arial,sans-serif; padding:24px 12px 40px; }
     header { border-top:2px solid var(--accent); padding-top:14px; }
@@ -369,7 +380,7 @@ if (window.parent !== window) {
   window.addEventListener(&#x27;message&#x27;, event =&gt; {
     if (event.source !== window.parent || event.data?.type !== &#x27;medical-forms-theme&#x27;) return;
     const theme = event.data.theme;
-    if (theme === &#x27;eva&#x27; || theme === &#x27;light&#x27; || theme === &#x27;graphite&#x27; || theme === &#x27;paper&#x27; || theme === &#x27;mint&#x27; || theme === &#x27;navy&#x27;) {
+    if ([&#x27;eva&#x27;, &#x27;light&#x27;, &#x27;graphite&#x27;, &#x27;paper&#x27;, &#x27;mint&#x27;, &#x27;navy&#x27;, &#x27;neutral-black&#x27;, &#x27;neutral-white&#x27;].includes(theme)) {
       document.documentElement.dataset.theme = theme;
     }
   });

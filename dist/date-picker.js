@@ -126,7 +126,7 @@ function bind(input){
   e.stopPropagation();
   if(!editable())return;
   const value=fromView();
-  if(validate(Boolean(error.textContent),true,value)&&value)setValue(value);
+  if(validate(Boolean(error.textContent),true,value)&&date&&value)setValue(value);
  });
  function finish(){
   // Format compact times only on commit so typing, selection and deletion stay native.

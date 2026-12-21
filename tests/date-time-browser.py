@@ -94,8 +94,9 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         page.evaluate("navigator.clipboard.writeText('1845')")
         saved_time.press('ControlOrMeta+a')
         saved_time.press('ControlOrMeta+v')
-        expect(saved_native).to_have_value('18:45')
+        expect(saved_time).to_have_value('1845')
         saved_time.press('Enter')
+        expect(saved_native).to_have_value('18:45')
         expect(saved_time).to_have_value('18:45')
         expect(page.locator('#patient-save-status')).to_contain_text('Сохранено в patients.json')
         assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['18:45']
@@ -113,7 +114,7 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['17:45']
 
         writes.clear()
-        for draft in ['093', '2400', '1260']:
+        for draft in ['093', '2400', '1260', '09300']:
             saved_time.press('ControlOrMeta+a')
             saved_time.press('Backspace')
             saved_time.press_sequentially(draft)
@@ -143,8 +144,10 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         expect(new_time).to_have_attribute('aria-invalid', 'true')
         expect(row.locator('[data-time="1"]')).to_have_value('')
         new_time.fill('00:05')
+        new_time.press('Tab')
         expect(row.locator('[data-time="1"]')).to_have_value('00:05')
         new_time.fill('23:06')
+        new_time.press('Tab')
         expect(row.locator('[data-time="1"]')).to_have_value('23:06')
         period_start = page.get_by_role('textbox', name='Первый день листа', exact=True)
         period_start.fill('11.03.2026')
@@ -169,6 +172,7 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         page.locator('#open-catalog').click()
         catalog = page.locator('#catalog-dialog')
         catalog.get_by_role('textbox', name='Приём 1', exact=True).fill('1837')
+        catalog.get_by_role('textbox', name='Приём 1', exact=True).press('Tab')
         catalog.locator('#preset-frequency').select_option('2')
         expect(catalog.get_by_role('textbox', name='Приём 1', exact=True)).to_have_value('18:37')
         expect(catalog.get_by_role('textbox', name='Приём 2', exact=True)).to_have_value('')

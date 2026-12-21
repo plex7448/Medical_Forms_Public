@@ -116,6 +116,10 @@ class DateDisplay(unittest.TestCase):
         self.open_consent_preview('Тестов <А. & Б.>')
         self.assert_consent_signature_paragraphs(self.download_consent_paragraphs(), 'Тестов <А. & Б.>')
 
+    def test_consent_drops_xml_forbidden_control_from_physician_name(self):
+        self.open_consent_preview('Тестов\x0bА.')
+        self.assert_consent_signature_paragraphs(self.download_consent_paragraphs(), 'Тестов А.')
+
     def test_consent_leaves_physician_name_blank_without_current_doctor(self):
         self.open_consent_preview('   ')
         self.assert_consent_signature_paragraphs(
