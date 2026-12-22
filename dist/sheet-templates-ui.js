@@ -17,7 +17,7 @@ function rowContent(row){
  return {name,dose,route,note,frequency,times:[...times]};
 }
 function blank(row){
- return kind==='research'?!hasStudy(row):!['name','dose','route','note','end'].some(key=>row[key].trim())&&row.start===viewStart&&row.frequency===1&&!row.times.some(Boolean);
+ return kind==='research'?!hasStudy(row):!Schedule.isBlank(row)&&!['name','dose','route','note','end'].some(key=>row[key].trim())&&row.start===viewStart&&row.frequency===1&&!row.times.some(Boolean);
 }
 async function request(body){
  const config={headers:{'X-Medical-Forms':'1'},cache:'no-store'};
@@ -72,7 +72,7 @@ function addRow(row={}){
 function edit(fromCurrent){
  let initial=[];
  if(fromCurrent){
-  const entered=current().filter(row=>!blank(row));
+  const entered=current().filter(row=>!(kind==='medications'&&Schedule.isBlank(row))&&!blank(row));
   const reusable=entered.filter(row=>kind==='research'?row.name.trim():row.name.trim()||row.dose.trim()||row.route.trim()||row.note.trim()||row.frequency!==1||row.times.some(Boolean));
   if(reusable.length>kinds[kind].max){report('Слишком много строк для одного шаблона.');return;}
   initial=reusable.map(row=>kind==='research'?{}:{frequency:row.frequency,times:[...row.times]});

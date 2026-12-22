@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix='mss-eva-ward-') as tmp:
                 page.set_viewport_size({'width':width,'height':900})
                 for view in ('forms','ward'):
                     if view == 'ward':
-                        page.locator('#tab-ward').click()
+                        page.locator('#show-department').click()
                         expect(page.locator('#eva-ward-summary .eu-sync-plate')).to_contain_text('База пациентов загружена')
                     page.wait_for_function('document.documentElement.scrollWidth <= innerWidth')
                     if images:
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory(prefix='mss-eva-ward-') as tmp:
             session = context.new_cdp_session(page)
             session.send('Emulation.setDeviceMetricsOverride', {'width':640,'height':450,'screenWidth':1280,'screenHeight':900,'deviceScaleFactor':2,'mobile':False})
             assert page.evaluate('innerWidth === 640 && devicePixelRatio === 2')
-            page.locator('#tab-ward').press('Enter')
+            page.locator('#show-department').press('Enter')
             expect(page.locator('#department-view')).to_be_visible()
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             if images:
@@ -66,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix='mss-eva-ward-') as tmp:
             restored = page.evaluate('document.activeElement.id')
             context.set_offline(True)
             page.goto((app/'medication-sheet.html').as_uri())
-            page.locator('#tab-ward').press('Enter')
+            page.locator('#show-department').press('Enter')
             expect(page.locator('#eva-ward-summary .eu-sync-plate')).to_contain_text('База пациентов доступна после запуска')
             empty = page.locator('#ward-empty h2').inner_text()
             print('Focus on entry/return:',repr(focused),repr(restored),'Offline heading:',empty,flush=True)
@@ -74,14 +74,14 @@ with tempfile.TemporaryDirectory(prefix='mss-eva-ward-') as tmp:
                 page.screenshot(path=str(images/'ward-offline.png'),animations='disabled')
             if not probe:
                 assert focused == 'ward-heading-title', 'Keyboard focus lost entering ward'
-                assert restored == 'tab-ward', 'Keyboard focus lost returning to forms'
+                assert restored == 'show-department', 'Keyboard focus lost returning to forms'
                 assert empty == 'База пациентов недоступна', 'Offline failure presented as an empty database'
                 expect(page.locator('#ward-empty-add')).to_be_hidden()
                 expect(page.locator('#ward-refresh')).to_be_visible()
             context.set_offline(False)
             page.route(origin+'/api/patients',lambda route: route.abort(),times=1)
             page.goto(origin+'/')
-            page.locator('#tab-ward').press('Enter')
+            page.locator('#show-department').press('Enter')
             retry = page.get_by_role('button',name='Повторить загрузку')
             expect(retry).to_be_visible()
             expect(page.locator('#ward-period-label')).not_to_contain_text('пациентов: 0')

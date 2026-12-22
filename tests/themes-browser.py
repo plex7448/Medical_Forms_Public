@@ -126,7 +126,7 @@ with tempfile.TemporaryDirectory(prefix='mss-themes-') as tmp:
                     expect(frame.locator('body')).to_have_css('background-color', COLORS[name])
                 # The dedicated EVA widgets remain available in the existing themes;
                 # neutral themes use the same ward state via the native controls.
-                page.locator('#tab-ward').click()
+                page.locator('#show-department').click()
                 ward_span = page.locator('#ward-span')
                 expect(ward_span).to_be_visible(timeout=2000)
                 ward_span.select_option('7')

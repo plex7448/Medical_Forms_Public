@@ -2,7 +2,21 @@
 const assert=require('node:assert/strict');
 const api=require('../dist/scales.js');
 const run=(id,v)=>{const r=api.evaluate(id,{...api.defaults(id),...v});assert.equal(r.complete,true,JSON.stringify(r));return r;};
-assert.equal(api.specs.length,18);
+assert.equal(api.specs.length,20);
+assert.deepEqual(api.defaults('gcs'),{eyes:'4',verbal:'5',motor:'6'});
+assert.equal(run('four',{}).score,16);
+assert.equal(run('four',{eyes:'3',motor:'2',brainstem:'1',respiration:'0'}).score,6);
+assert.equal(run('four',{eyes:'0',motor:'0',brainstem:'0',respiration:'0'}).score,0);
+assert.equal(run('four',{eyes:'nt'}).score,null);
+assert.deepEqual(api.defaults('rass'),{arousal:'0'});
+for(let score=-5;score<=4;score++){
+ const r=run('rass',{arousal:String(score)});
+ assert.equal(r.score,score);
+ assert.equal(r.headline,`RASS ${score>0?'+':''}${score}`);
+}
+assert.equal(api.evaluate('rass',{arousal:'5'}).complete,false);
+assert.equal(run('rass',{arousal:'nt'}).score,null);
+assert.equal(api.specs.find(s=>s.id==='rass').sources[0].url,'https://doi.org/10.1164/rccm.2107138');
 for(const s of api.specs){
  for(const f of s.fields)if(f.options?.length===2&&f.options[0][1]==='Нет'&&f.options[1][1]==='Да')assert.equal(api.defaults(s.id)[f.id],'0');
  assert.equal(api.evaluate(s.id,{}).complete,false,'Core API must reject missing values, even with UI defaults.');
@@ -40,4 +54,4 @@ assert.equal(run('choledocholithiasis',{age:55,bilirubin:68.41}).headline,'Вы�
 assert.equal(run('choledocholithiasis',{age:55,bilirubin:10,stone:'1'}).headline,'Высокий риск');
 assert.equal(run('choledocholithiasis',{age:56,bilirubin:10}).headline,'Промежуточный риск');
 assert.equal(api.evaluate('air',{...api.defaults('air'),...air,wbc:-1}).complete,false);
-console.log('18 scales: binary defaults, numeric boundaries, score ranges, time/sex branches, TG severity priority and risk classes passed.');
+console.log('Clinical scale defaults, numeric boundaries, score ranges, time/sex branches, TG severity priority and risk classes passed.');

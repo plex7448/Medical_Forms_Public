@@ -140,8 +140,10 @@ with tempfile.TemporaryDirectory(prefix='mss-calculator-test-') as temp:
                 expect(page.locator('#tab-medications')).to_be_focused()
                 page.locator('#tab-calculator').click()
                 page.locator('#tab-calculator').press('ArrowLeft')
-                expect(page.locator('#department-view')).to_be_visible()
-                page.locator('#ward-back').click()
+                expect(page.locator('#tab-vk')).to_be_focused()
+                expect(page.locator('#department-view')).to_be_hidden()
+                page.locator('#tab-vk').press('ArrowRight')
+                expect(page.locator('#tab-calculator')).to_be_focused()
                 expect(frame.locator('#daysOut')).to_have_text('5')
                 if args.screenshot:
                     page.screenshot(path=args.screenshot, full_page=True)

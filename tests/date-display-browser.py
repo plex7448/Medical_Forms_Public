@@ -171,7 +171,7 @@ class DateDisplay(unittest.TestCase):
 
     def test_ward_grid_has_full_dates_even_at_56_days(self):
         self.seed_event('Тест сетки')
-        self.page.locator('#tab-ward').click()
+        self.page.locator('#show-department').click()
         self.page.locator('#ward-refresh').click()
         set_date(self.page, '#ward-start', DATE)
         expect(self.page.locator('.ward-event').filter(has_text='Тест сетки')).to_be_visible()
@@ -201,7 +201,7 @@ class DateDisplay(unittest.TestCase):
         legacy = '9:05 AM - 2:30:15 PM'
         event = self.seed_event('Тест диапазона', {'type': 'preoperative', 'fields': {'admissionTime': legacy}})
         self.assertEqual(event['document']['fields']['admissionTime'], legacy)
-        self.page.locator('#tab-ward').click()
+        self.page.locator('#show-department').click()
         self.page.locator('#ward-refresh').click()
         set_date(self.page, '#ward-start', DATE)
         self.page.locator('.ward-event').filter(has_text='Тест диапазона').click()
@@ -214,7 +214,7 @@ class DateDisplay(unittest.TestCase):
         event = self.seed_event()
         self.assertEqual((event['date'], event['time']), (DATE, '00:05'))
         updated = datetime.fromisoformat(event['updatedAt']).astimezone(ZoneInfo(ZONE))
-        self.page.locator('#tab-ward').click()
+        self.page.locator('#show-department').click()
         self.page.locator('#ward-refresh').click()
         set_date(self.page, '#ward-start', DATE)
         self.page.locator('.ward-event').filter(has_text='Тест даты').last.click()

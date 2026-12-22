@@ -16,7 +16,10 @@ function profile(v={}){if(!object(v))fail('Некорректные данные
 function forms(v={}){
  if(!object(v))fail('Некорректные формы пациента.');const m=v.medications??[],s=v.studies??[],extra=v.extra??{};
  if(!Array.isArray(m)||m.length>200||!Array.isArray(s)||s.length>500||!object(extra)||Object.keys(extra).length>150)fail('Недопустимый размер сохранённых форм.');
- const medications=m.map(r=>{if(!object(r))fail('Некорректное назначение.');const frequency=Number(r.frequency??1);if(!Number.isInteger(frequency)||frequency<1||frequency>12)fail('Частота: от 1 до 12 раз в сутки.');if(r.times!==undefined&&(!Array.isArray(r.times)||r.times.length>12))fail('Некорректное расписание.');return {name:text(r.name),dose:text(r.dose),route:text(r.route),note:text(r.note),start:date(r.start),end:date(r.end),frequency,times:Array.from({length:frequency},(_,i)=>time(r.times?.[i]??''))};});
+ const medications=m.map(r=>{if(!object(r))fail('Некорректное назначение.');if(root.Schedule.isBlank(r)){
+  if(['name','dose','route','note','start','end','frequency','times'].some(key=>Object.hasOwn(r,key)))fail('Пустая строка не может содержать данные назначения.');
+  return {kind:'blank'};
+ }const frequency=Number(r.frequency??1);if(!Number.isInteger(frequency)||frequency<1||frequency>12)fail('Частота: от 1 до 12 раз в сутки.');if(r.times!==undefined&&(!Array.isArray(r.times)||r.times.length>12))fail('Некорректное расписание.');return {name:text(r.name),dose:text(r.dose),route:text(r.route),note:text(r.note),start:date(r.start),end:date(r.end),frequency,times:Array.from({length:frequency},(_,i)=>time(r.times?.[i]??''))};});
  const studies=s.map(r=>{if(!object(r))fail('Некорректное исследование.');return {name:text(r.name),assigned:date(r.assigned),doctor:text(r.doctor),performer:text(r.performer),performedDate:date(r.performedDate),performedTime:time(r.performedTime)};});
  const e={};for(const [k,value] of Object.entries(extra)){if(!/^[a-zA-Z][a-zA-Z0-9]{0,79}$/.test(k)||['constructor','prototype','__proto__'].includes(k))fail('Некорректное поле формы.');e[k]=text(value,30000);}
  return {medications,studies,extra:e,viewStart:date(v.viewStart),viewLength:[7,14].includes(v.viewLength)?v.viewLength:14};
