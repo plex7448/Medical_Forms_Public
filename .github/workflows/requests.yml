@@ -1,0 +1,35 @@
+name: Register Medical Forms feedback
+on:
+  push:
+    branches: [hermes/forms-workflow-feedback-b81d]
+permissions: {}
+concurrency: forms-workflow-feedback-b81d
+jobs:
+  register:
+    if: github.repository == 'plex7448/Medical_Forms_Public' && github.ref == 'refs/heads/hermes/forms-workflow-feedback-b81d'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Register and verify feedback
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/issues"
+          gh api --paginate "$api?state=all&per_page=100" > "$RUNNER_TEMP/existing.json"
+          jq -c '.[]' .github/requests.json | while IFS= read -r item; do
+            key=$(jq -er .key <<< "$item")
+            title=$(jq -er .title <<< "$item")
+            marker="<!-- medical-forms-idea:$key -->"
+            jq --arg m "$marker" '{title,body:(.body+"\n\n"+$m),labels:[],assignees:[]}' <<< "$item" > "$RUNNER_TEMP/payload.json"
+            n=$(jq -rs --arg t "$title" --arg m "$marker" '[.[][]|select(.pull_request == null and (.title==$t or ((.body//"")|contains($m))))]|first|.number//empty' "$RUNNER_TEMP/existing.json")
+            if [ -z "$n" ]; then n=$(gh api --method POST "$api" --input "$RUNNER_TEMP/payload.json" --jq .number); fi
+            gh api "$api/$n" | jq -e --slurpfile p "$RUNNER_TEMP/payload.json" 'select(.title==$p[0].title and .body==$p[0].body and .state=="open")|{number,html_url}'
+          done
