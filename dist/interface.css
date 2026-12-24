@@ -87,3 +87,8 @@
  .topbar-actions #show-department:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
  .topbar-actions #show-department[aria-expanded=true] { border-style:double; }
 }
+
+@media screen {
+ #scales-dialog #scale-form .scale-unfilled { background:#fff0cd; color:#392a14; border-color:#a76513; box-shadow:inset 3px 0 #a76513; }
+ :root:is([data-theme=eva],[data-theme=graphite],[data-theme=navy],[data-theme=neutral-black]) #scales-dialog #scale-form .scale-unfilled { background:#3e2d17; color:#fff1cf; border-color:#e2af62; box-shadow:inset 3px 0 #e2af62; }
+}

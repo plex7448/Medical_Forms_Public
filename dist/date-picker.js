@@ -9,47 +9,6 @@ function parseDate(value,allowISO=false){
  const date=match?`${match[3]}-${match[2]}-${match[1]}`:allowISO?value:'';
  return date.slice(0,4)!=='0000'&&Schedule.validDate(date)?date:null;
 }
-function parseTime(value){
- return /^([01]\d|2[0-3]):[0-5]\d$/.test(value)?value:null;
-}
-function formatTimeDraft(view,previous){
- const draft=view.value,separator=draft.indexOf(':');
- const [start,end]=[view.selectionStart,view.selectionEnd];
- let next=draft,mapCaret=position=>position;
- if(separator===-1){
-  const split=Math.min(2,draft.length);
-  next=draft.slice(0,split)+':'+draft.slice(split);
-  mapCaret=position=>position>split?position+1:position;
- }else if(separator>2&&/^\d+$/.test(draft.slice(0,separator))){
-  // A third digit typed directly before the colon goes into the minute side.
-  next=draft.slice(0,2)+':'+draft.slice(2,separator)+draft.slice(separator+1);
-  mapCaret=position=>position>2&&position<=separator?position+1:position;
- }else if(previous===':'&&/^:\d+$/.test(draft)){
-  // The first digit starts the hours even if the empty field was clicked after the colon.
-  const digits=draft.slice(1);
-  const split=Math.min(2,digits.length);
-  next=digits.slice(0,split)+':'+digits.slice(split);
-  mapCaret=position=>position<=split+1?Math.max(0,position-1):position;
- }
- if(next!==draft){view.value=next;view.setSelectionRange(mapCaret(start),mapCaret(end));}
-}
-function protectTimeSeparator(event){
- const view=event.target,start=view.selectionStart,end=view.selectionEnd;
- if(event.inputType==='insertText'&&event.data===':'&&start===end){
-  event.preventDefault();
-  if(view.value[start]===':')view.setSelectionRange(start+1,start+1);
-  return;
- }
- if(!event.inputType.startsWith('delete'))return;
- const back=event.inputType==='deleteContentBackward',forward=event.inputType==='deleteContentForward';
- if(start===end){
-  if(back&&view.value[start-1]===':'){
-   event.preventDefault();view.setSelectionRange(start-1,start-1);
-  }else if(forward&&view.value[start]===':'){
-   event.preventDefault();view.setSelectionRange(start+1,start+1);
-  }
- }else if(view.value.slice(start,end)===':')event.preventDefault();
-}
 const constraintAttrs=['required','min','max','step','value'];
 function mirrorAttr(from,to,key){if(from.hasAttribute(key))to.setAttribute(key,from.getAttribute(key));else to.removeAttribute(key);}
 
@@ -89,26 +48,109 @@ find('.date-picker-days').onkeydown=e=>{const button=e.target.closest('[data-cal
 dialog.addEventListener('close',()=>{if(!dialog.open)target?.control.view.focus();});
 
 let serial=0;
+function bindTime(input){
+ const labels=Array.from(input.labels),name=input.getAttribute('aria-label')||labels.map(el=>el.textContent.trim()).join(' ')||'Время';
+ const group=document.createElement('span'),separator=document.createElement('span'),error=document.createElement('span');
+ const id='temporal-entry-'+(++serial),described=[input.getAttribute('aria-describedby'),id+'-error'].filter(Boolean).join(' ');
+ group.className='time-entry-control';group.setAttribute('role','group');group.setAttribute('aria-label',name);mirrorAttr(input,group,'aria-labelledby');
+ separator.className='time-separator';separator.textContent=':';separator.setAttribute('aria-hidden','true');
+ error.id=id+'-error';error.className='sr-only';error.setAttribute('role','status');
+ const parts=['Часы','Минуты'].map((title,i)=>{
+  const field=document.createElement('input');field.type='text';field.id=id+'-'+i;
+  field.className='temporal-entry time-segment';field.inputMode='numeric';field.autocomplete='off';field.spellcheck=false;
+  field.placeholder=i?'ММ':'ЧЧ';field.setAttribute('aria-label',title);field.setAttribute('aria-describedby',described);
+  return field;
+ });
+ const [hours,minutes]=parts;
+ group.append(hours,separator,minutes);input.after(group,error);
+ input.classList.add('temporal-value');input.tabIndex=-1;input.setAttribute('aria-hidden','true');
+ for(const attr of ['aria-label','aria-labelledby','aria-describedby'])input.removeAttribute(attr);
+ for(const label of labels)label.htmlFor=hours.id;
+ const probe=document.createElement('input');probe.type='time';
+ const editable=()=>input.isConnected&&!input.matches(':disabled')&&!input.readOnly;
+ function validate(show=false){
+  const value=hours.value||minutes.value?hours.value+':'+minutes.value:'';
+  probe.value=value;
+  const valid=!value||/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  const ok=!editable()||(valid&&probe.value===value&&probe.validity.valid);
+  const message=ok?'':'Введите часы от 00 до 23 и минуты от 00 до 59.';
+  for(const field of parts){
+   field.setCustomValidity(message);
+   if(ok)field.removeAttribute('aria-invalid');else field.setAttribute('aria-invalid','true');
+  }
+  if(show||ok)error.textContent=message;
+  return ok?value:null;
+ }
+ function syncValue(){const [h='',m='']=input.value.split(':');hours.value=h;minutes.value=m;validate();}
+ function syncAttrs(){
+  for(const key of constraintAttrs)mirrorAttr(input,probe,key);
+  for(const field of parts){
+   for(const key of ['disabled','readonly','form'])mirrorAttr(input,field,key);
+   field.classList.toggle('form-relevant',input.classList.contains('form-relevant'));
+  }
+  group.classList.toggle('screen-only',input.classList.contains('screen-only'));validate();
+ }
+ function commit(){
+  if(!editable())return true;
+  const value=validate(true);if(value===null)return false;
+  if(value!==input.value){
+   nativeValue.set.call(input,value);
+   input.dispatchEvent(new Event('input',{bubbles:true}));
+   input.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  return true;
+ }
+ function select(field){field.focus();field.select();}
+ function splitFull(text){
+  const m=/^(\d{2}):?(\d{2})$/.exec(text.trim());if(!m)return false;
+  hours.value=m[1];minutes.value=m[2];return true;
+ }
+ for(const field of parts){
+  field.addEventListener('focus',()=>field.select());
+  field.addEventListener('paste',e=>{
+   if(!editable())return;
+   const text=e.clipboardData?.getData('text')||'';
+   if(splitFull(text)){e.preventDefault();validate();select(minutes);}
+  });
+  field.addEventListener('input',e=>{
+   e.stopPropagation();if(!editable())return;
+   validate();
+   if(field===hours&&/^(?:[01]\d|2[0-3])$/.test(hours.value)&&document.activeElement===hours)select(minutes);
+  });
+  field.addEventListener('change',e=>e.stopPropagation());
+  field.addEventListener('invalid',()=>validate(true));
+  field.addEventListener('keydown',e=>{
+   if(!editable())return;
+   if(e.key==='Enter'){if(!commit()){e.preventDefault();field.reportValidity();}}
+   else if(e.key==='Escape'&&field.hasAttribute('aria-invalid')){e.preventDefault();e.stopPropagation();syncValue();field.select();}
+   else if(field===hours&&((e.key==='ArrowRight'&&field.selectionStart===field.value.length)||e.key===':')){e.preventDefault();select(minutes);}
+   else if(field===minutes&&e.key==='ArrowLeft'&&field.selectionEnd===0){e.preventDefault();select(hours);}
+  });
+ }
+ group.addEventListener('focusout',e=>{if(!group.contains(e.relatedTarget))commit();});
+ input.addEventListener('invalid',e=>{e.preventDefault();validate(true);});
+ controls.set(input,{syncAttrs,syncValue});syncAttrs();syncValue();
+ Object.defineProperty(input,'value',{configurable:true,get(){return nativeValue.get.call(this);},set(value){nativeValue.set.call(this,value);syncValue();}});
+}
+
 function bind(input){
  if(controls.has(input))return;
- const date=input.type==='date',format=date?'ДД.ММ.ГГГГ':'ЧЧ:ММ',formatValue=date?dateText:value=>value.slice(0,5)||':';
+ if(input.type==='time'){bindTime(input);return;}
+ const format='ДД.ММ.ГГГГ';
  const labels=Array.from(input.labels),label=labels.map(el=>el.textContent.trim()).join(' ');
- const name=input.getAttribute('aria-label')||label||(date?'Дата':'Время');
+ const name=input.getAttribute('aria-label')||label||'Дата';
  const wrapper=document.createElement('span'),view=document.createElement('input'),error=document.createElement('span');
- wrapper.className=date?'date-picker-control':'time-entry-control';
+ wrapper.className='date-picker-control';
  view.id='temporal-entry-'+(++serial);view.type='text';view.placeholder=format;view.autocomplete='off';view.spellcheck=false;
  view.className='temporal-entry';
  // Snapshot the label text before adding the calendar button and status to an implicit label.
  view.setAttribute('aria-label',name);mirrorAttr(input,view,'aria-labelledby');
  error.id=view.id+'-error';error.className='sr-only';error.setAttribute('role','status');
  view.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),error.id].filter(Boolean).join(' '));
- let button;
  wrapper.append(view);
- if(date){
-  button=document.createElement('button');button.type='button';button.className='date-picker-open';button.textContent='▦';
+ const button=document.createElement('button');button.type='button';button.className='date-picker-open';button.textContent='▦';
   button.setAttribute('aria-label','Открыть календарь: '+name);button.setAttribute('aria-haspopup','dialog');
   button.onclick=()=>open(input);wrapper.append(button);
- }
  input.classList.add('temporal-value');input.tabIndex=-1;input.setAttribute('aria-hidden','true');
  for(const attr of ['aria-label','aria-labelledby','aria-describedby'])input.removeAttribute(attr);
  input.after(wrapper,error);
@@ -118,12 +160,12 @@ function bind(input){
  const probe=document.createElement('input');probe.type=input.type;
  const editable=()=>input.isConnected&&!input.matches(':disabled')&&!input.readOnly;
  const allowed=value=>{
-  if(value===null||(date&&value&&parseDate(value,true)!==value))return false;
+  if(value===null||(value&&parseDate(value,true)!==value))return false;
   probe.value=value;
   return probe.value===value&&probe.validity.valid;
  };
  let lastChange=input.value;
- const fromView=()=>{const text=view.value.trim();return !text||(!date&&text===':')?'':date?parseDate(text):parseTime(text);};
+ const fromView=()=>{const text=view.value.trim();return text?parseDate(text):'';};
  function validate(show,editing=show,value=fromView()){
   const invalid=!allowed(value),message=invalid?'Проверьте формат '+format+' и допустимый диапазон.':'';
   view.setCustomValidity(message);
@@ -133,7 +175,7 @@ function bind(input){
   if(error.textContent!==feedback)error.textContent=feedback;
   return !invalid;
  }
- function syncValue(){view.value=formatValue(input.value);lastChange=input.value;validate(false);}
+ function syncValue(){view.value=dateText(input.value);lastChange=input.value;validate(false);}
  function syncAttrs(){
   for(const key of constraintAttrs)mirrorAttr(input,probe,key);
   for(const key of ['disabled','readonly','required','form'])mirrorAttr(input,view,key);
@@ -159,27 +201,22 @@ function bind(input){
  // Preserve handlers bound to the backing input and ensure the visible field is the one focused by validation.
  input.addEventListener('invalid',e=>{e.preventDefault();validate(true);});
  view.addEventListener('invalid',()=>validate(true));
- let previous='';
- if(!date)view.addEventListener('beforeinput',e=>{previous=view.value;protectTimeSeparator(e);});
  view.addEventListener('input',e=>{
   e.stopPropagation();
   if(!editable())return;
-  if(!date)formatTimeDraft(view,previous);
   const value=fromView();
-  if(validate(Boolean(error.textContent),true,value)&&date&&value)setValue(value);
+  if(validate(Boolean(error.textContent),true,value)&&value)setValue(value);
  });
  function finish(){
-  // A valid four-digit prefix may still be followed by an invalid fifth digit.
   const value=fromView();
-  if(validate(true,true,value)){view.value=formatValue(value);setValue(value);}
+  if(validate(true,true,value)){view.value=dateText(value);setValue(value);}
   notifyChange();
  }
- view.addEventListener('change',e=>{e.stopPropagation();if(date&&editable())finish();});
- if(!date)view.addEventListener('blur',()=>{if(editable())finish();});
+ view.addEventListener('change',e=>{e.stopPropagation();if(editable())finish();});
  view.addEventListener('keydown',e=>{
-  if(date&&e.altKey&&e.key==='ArrowDown'){e.preventDefault();open(input);}
+  if(e.altKey&&e.key==='ArrowDown'){e.preventDefault();open(input);}
   else if(e.key==='Enter'&&editable()){finish();if(!view.validity.valid){e.preventDefault();view.reportValidity();}}
-  else if(e.key==='Escape'&&view.hasAttribute('aria-invalid')){e.preventDefault();view.value=formatValue(input.value);validate(false);}
+  else if(e.key==='Escape'&&view.hasAttribute('aria-invalid')){e.preventDefault();view.value=dateText(input.value);validate(false);}
  });
 }
 
