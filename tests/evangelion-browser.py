@@ -42,8 +42,17 @@ with tempfile.TemporaryDirectory(prefix='mss-eva-') as tmp:
                 page.locator('#open-scales').click()
                 expect(page.locator('#scales-dialog')).to_be_visible()
                 expect(page.locator('#scales-dialog')).to_have_css('background-color', 'rgb(29, 21, 22)')
+                page.locator('[data-scale-choice=four]').click()
+                expect(page.locator('#scale-result')).to_contain_text('Подтвердите')
+                page.locator('#scale-confirm').check()
+                expect(page.locator('#scale-result')).to_contain_text('16 баллов')
+                page.locator('[data-scale-field=eyes]').select_option('3')
+                expect(page.locator('#scale-confirm')).not_to_be_checked()
+                expect(page.locator('#scale-result')).to_contain_text('Подтвердите')
+                page.locator('#scale-confirm').check()
+                expect(page.locator('#scale-result')).to_contain_text('15 баллов')
                 page.keyboard.press('Escape')
-                page.locator('#tab-ward').click()
+                page.locator('#show-department').click()
                 expect(page.locator('#department-view')).to_be_visible()
                 shot('mss-ward')
                 page.locator('#ward-back').click()
@@ -57,11 +66,18 @@ with tempfile.TemporaryDirectory(prefix='mss-eva-') as tmp:
                 expect(frame.locator('#daysOut')).to_have_text('3')
                 shot('mss-calculator')
                 page.set_viewport_size({'width': 390, 'height': 844})
-                for tab in ['calculator','medications','research','consent','blood','vk','ward']:
+                for tab in ['calculator','medications','research','consent','blood','vk']:
                     page.locator('#tab-'+tab).click()
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'Mobile viewport overflow: {tab}'
                     if tab == 'medications':
                         shot('mss-mobile')
+                department = page.get_by_role('button', name='Отделение ↗')
+                expect(page.locator('[role=tablist] #show-department')).to_have_count(0)
+                box = department.bounding_box()
+                assert box and box['x'] + box['width'] <= 390
+                department.press('Enter')
+                expect(page.locator('#ward-heading-title')).to_be_focused()
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 page.locator('#ward-back').click()
                 page.set_viewport_size({'width': 1440, 'height': 1000})
             page.goto(origin+'/')

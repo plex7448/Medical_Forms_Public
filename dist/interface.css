@@ -81,3 +81,9 @@
  :root:is([data-theme=paper],[data-theme=mint]) :is(input,textarea,select):enabled{background:var(--basic-field);color:var(--ink)}
  :root:is([data-theme=paper],[data-theme=mint]) :is(.sheet-tabs button:not(.active),#editor th:not(.today-head,.weekend),#ward-timeline .ward-day-head:not(.ward-current-day,.weekend)){background:var(--basic-raised);color:var(--ink)}
 }
+
+@media screen {
+ .topbar-actions #show-department { margin-inline-start:auto; border:2px solid currentColor; padding:.45rem .8rem; font-weight:700; color:var(--ink); background:var(--bg); }
+ .topbar-actions #show-department:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+ .topbar-actions #show-department[aria-expanded=true] { border-style:double; }
+}

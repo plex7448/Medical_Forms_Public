@@ -84,24 +84,34 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         saved_native = page.locator('#rows [data-time="0"]').first
         saved_time.press('ControlOrMeta+a')
         saved_time.press('Backspace')
-        saved_time.press_sequentially('0930')
+        expect(saved_time).to_have_value(':', timeout=1500)
+        expect(saved_native).to_have_value('13:24')
+        for digit, draft in [('0', '0:'), ('7', '07:'), ('3', '07:3'), ('0', '07:30')]:
+            saved_time.press(digit)
+            expect(saved_time).to_have_value(draft)
+        expect(saved_native).to_have_value('13:24')
         saved_time.press('Tab')
-        expect(saved_time).to_have_value('09:30', timeout=1500)
-        expect(saved_native).to_have_value('09:30')
+        expect(saved_time).to_have_value('07:30')
+        expect(saved_native).to_have_value('07:30')
         expect(page.locator('#patient-save-status')).to_contain_text('Сохранено в patients.json')
-        assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['09:30']
+        assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['07:30']
 
-        page.evaluate("navigator.clipboard.writeText('1845')")
-        saved_time.press('ControlOrMeta+a')
-        saved_time.press('ControlOrMeta+v')
-        expect(saved_time).to_have_value('1845')
-        saved_time.press('Enter')
-        expect(saved_native).to_have_value('18:45')
-        expect(saved_time).to_have_value('18:45')
-        expect(page.locator('#patient-save-status')).to_contain_text('Сохранено в patients.json')
-        assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == ['18:45']
+        for pasted, expected in [('1945', '19:45'), ('18:45', '18:45')]:
+            page.evaluate('value => navigator.clipboard.writeText(value)', pasted)
+            saved_time.press('ControlOrMeta+a')
+            saved_time.press('ControlOrMeta+v')
+            expect(saved_time).to_have_value(expected)
+            assert saved_native.input_value() != expected
+            saved_time.press('Enter')
+            expect(saved_native).to_have_value(expected)
+            expect(page.locator('#patient-save-status')).to_contain_text('Сохранено в patients.json')
+            assert json.loads((app/'data/patients.json').read_text())['patients'][0]['forms']['medications'][0]['times'] == [expected]
 
         writes.clear()
+        for position, key in [(2, 'Delete'), (3, 'Backspace')]:
+            saved_time.evaluate('(el, position) => el.setSelectionRange(position, position)', position)
+            saved_time.press(key)
+            expect(saved_time).to_have_value('18:45')
         saved_time.press('Home')
         saved_time.press('ArrowRight')
         saved_time.press('Delete')
@@ -118,8 +128,11 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
             saved_time.press('ControlOrMeta+a')
             saved_time.press('Backspace')
             saved_time.press_sequentially(draft)
+            if draft == '09300':
+                expect(saved_time).to_have_value('09:300')
             saved_time.press('Tab')
             expect(saved_time).to_have_attribute('aria-invalid', 'true')
+            assert not saved_time.evaluate('el => el.validity.valid')
             expect(saved_native).to_have_value('17:45')
         page.wait_for_timeout(900)
         assert not writes, writes
@@ -140,12 +153,19 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         row.locator('[data-field="name"]').fill('Second sample order')
         row.locator('[data-field="frequency"]').select_option('2')
         new_time = row.get_by_role('textbox', name='Время приёма 2, препарат 2', exact=True)
+        expect(new_time).to_have_value(':')
         new_time.fill('24:00')
         expect(new_time).to_have_attribute('aria-invalid', 'true')
         expect(row.locator('[data-time="1"]')).to_have_value('')
         new_time.fill('00:05')
         new_time.press('Tab')
         expect(row.locator('[data-time="1"]')).to_have_value('00:05')
+        new_time.press('ControlOrMeta+a')
+        new_time.press('Delete')
+        expect(new_time).to_have_value(':')
+        expect(row.locator('[data-time="1"]')).to_have_value('00:05')
+        new_time.press('Tab')
+        expect(row.locator('[data-time="1"]')).to_have_value('')
         new_time.fill('23:06')
         new_time.press('Tab')
         expect(row.locator('[data-time="1"]')).to_have_value('23:06')
@@ -175,7 +195,7 @@ with tempfile.TemporaryDirectory(prefix='mss-date-time-browser-') as tmp, sync_p
         catalog.get_by_role('textbox', name='Приём 1', exact=True).press('Tab')
         catalog.locator('#preset-frequency').select_option('2')
         expect(catalog.get_by_role('textbox', name='Приём 1', exact=True)).to_have_value('18:37')
-        expect(catalog.get_by_role('textbox', name='Приём 2', exact=True)).to_have_value('')
+        expect(catalog.get_by_role('textbox', name='Приём 2', exact=True)).to_have_value(':')
         catalog.locator('#preset-name').fill('Synthetic catalog order')
         catalog_time = catalog.get_by_role('textbox', name='Приём 1', exact=True)
         catalog_time.fill('06:37 PM')

@@ -52,6 +52,46 @@ const tokyoFields=[yes('wbc','Лейкоциты >18 ×10⁹/л'),yes('mass','Б
 add({id:'tokyo-cholecystitis',name:'TG18/TG13 · Тяжесть холецистита',group:'Хирургия',context:'Для установленного острого холецистита. КР РФ «Холецистит» 819 (2024), Г5.',fields:tokyoFields,sources:[rfCholecystitis],caution:'Результат — степень тяжести, а не сумма баллов. Наличие хотя бы одного критерия III степени имеет приоритет перед критериями II степени.',compute(v){const severe=tokyoFields.slice(4).some(f=>v[f.id]==='1'),moderate=tokyoFields.slice(0,4).some(f=>v[f.id]==='1'),grade=severe?3:moderate?2:1;return {score:grade,headline:'Grade '+['','I','II','III'][grade],note:['','Нет критериев II/III: нетяжёлое течение при установленном холецистите.','Умеренно тяжёлое течение.','Тяжёлое течение: есть органная дисфункция.'][grade],parts:tokyoFields.map((f,i)=>({label:f.label,points:v[f.id]==='1'?'Да · '+(i<4?'Grade II':'Grade III'):'Нет'}))};}});
 const ductFields=[AGE(),number('bilirubin','Общий билирубин, мкмоль/л',0,2000),yes('stone','Камень холедоха при УЗИ'),yes('dilation','Холедох >6 мм при сохранённом желчном пузыре'),yes('liver','Изменение печёночных проб, кроме билирубина'),yes('pancreatitis','Клинические признаки билиарного панкреатита')];
 add({id:'choledocholithiasis',name:'Холедохолитиаз · Класс риска',group:'Хирургия',context:'Вариант WSES 2016 из Г3 КР РФ «Холецистит» 819 (2024).',fields:ductFields,sources:[rfCholecystitis,source('WSES 2016, таблица 4','https://wjes.biomedcentral.com/articles/10.1186/s13017-016-0082-5')],caution:'Версия КР 819/Г3: билирубин >4 мг/дл сам по себе — высокий риск. В ASGE 2019 критерии отличаются; эти версии не смешиваются. Класс риска не подтверждает наличие камня и не определяет вмешательство автоматически.',compute(v){const bili=v.bilirubin,high=v.stone==='1'||bili>68.4,mid=v.dilation==='1'||bili>=30.78||v.liver==='1'||v.age>55||v.pancreatitis==='1';return {score:high?3:mid?2:1,headline:high?'Высокий риск':mid?'Промежуточный риск':'Низкий риск',note:'Класс риска холедохолитиаза по КР 819, Г3 (WSES 2016).',parts:[{label:'Камень при УЗИ',points:v.stone==='1'?'Очень значительный':'Нет'},{label:'Билирубин',points:bili>68.4?'Очень значительный':bili>=30.78?'Значительный':'Нет'},...ductFields.filter(f=>['dilation','liver','pancreatitis'].includes(f.id)).map(f=>({label:f.label,points:v[f.id]==='1'?(f.id==='dilation'?'Значительный':'Умеренный'):'Нет'})),{label:'Возраст >55 лет',points:v.age>55?'Умеренный':'Нет'}]};}});
+const rassField={...select('arousal','Наблюдаемое состояние',[
+ ['4','+4 · Агрессия с непосредственной угрозой персоналу'],
+ ['3','+3 · Извлекает трубки или катетеры либо ведёт себя агрессивно по отношению к персоналу'],
+ ['2','+2 · Частые бесцельные движения либо дыхание не синхронизировано с аппаратом ИВЛ'],
+ ['1','+1 · Беспокойство без резких или агрессивных движений'],
+ ['0','0 · Спокоен, бодрствует'],
+ ['-1','−1 · Сонлив; после обращения голосом удерживает зрительный контакт >10 секунд'],
+ ['-2','−2 · После обращения голосом устанавливает зрительный контакт <10 секунд'],
+ ['-3','−3 · Движение на голос без зрительного контакта'],
+ ['-4','−4 · Движение только на физический стимул, реакции на голос нет'],
+ ['-5','−5 · Ни голос, ни физический стимул не вызывают реакции'],
+ ['nt','Не удалось оценить']
+]),defaultValue:'0'};
+add({id:'rass',name:'RASS · Седация и возбуждение',group:'Реанимация',context:'Документирование наблюдаемого уровня бодрствования, возбуждения или седации у взрослых в ОРИТ.',
+ fields:[rassField],sources:[source('Sessler et al., 2002 — исходная валидация RASS, табл. 1','https://doi.org/10.1164/rccm.2107138')],
+ caution:'Исходная таблица не относит контакт ровно 10 секунд к конкретной категории. Если критерий не удалось определить, не присваивайте балл.',
+ compute(v){
+  if(v.arousal==='nt')return {score:null,parts:[],note:'RASS не оценена.'};
+  const score=Number(v.arousal);
+  return {...result([{label:rassField.label,points:score}],'Диапазон: −5…+4.'),headline:`RASS ${score>0?'+':''}${score}`};
+ }});
+const normalChoice=(field,value)=>({...field,defaultValue:value});
+// Only categorical, clinically observable normal responses are preset; no numeric measurements are fabricated.
+for(let i=0;i<gcsFields.length;i++)gcsFields[i]=normalChoice(gcsFields[i],['4','5','6'][i]);
+for(let i=0;i<sofaFields.length;i++)sofaFields[i]=normalChoice(sofaFields[i],'0');
+const alertIndex=newsFields.findIndex(f=>f.id==='conscious');
+newsFields[alertIndex]=normalChoice(newsFields[alertIndex],'0');
+const fourField=(id,label,options)=>normalChoice(select(id,label,[...options.map((text,i)=>[String(4-i),`${4-i} · ${text}`]),['nt','Не удалось оценить']]),'4');
+const fourFields=[
+ fourField('eyes','Открывание глаз и слежение',['Следит взглядом (глаза открыты самостоятельно или исследующим) либо моргает по команде','Глаза открыты, слежения нет','Открывает глаза на громкое обращение','Открывает глаза только на болевой стимул','Не открывает глаза на болевой стимул']),
+ fourField('motor','Двигательная реакция',['По команде показывает большой палец, кулак или два пальца','Локализует болевой стимул','Сгибание в ответ на боль','Разгибание в ответ на боль','Нет ответа на боль или генерализованный миоклонический статус']),
+ fourField('brainstem','Стволовые рефлексы',['Сохранены зрачковые и роговичные рефлексы','Один зрачок расширен и не реагирует на свет','Отсутствуют зрачковые или роговичные рефлексы','Отсутствуют и зрачковые, и роговичные рефлексы','Отсутствуют зрачковые, роговичные и кашлевой рефлексы']),
+ fourField('respiration','Характер дыхания',['Без интубации, дыхание регулярное','Без интубации, дыхание Чейна — Стокса','Без интубации, дыхание нерегулярное','На ИВЛ дышит чаще заданной частоты','Дышит с заданной частотой ИВЛ или апноэ'])
+];
+add({id:'four',name:'FOUR · Оценка сознания',group:'Реанимация',context:'Четыре компонента оценки сознания и стволовых функций.',fields:fourFields,
+ sources:[source('Wijdicks et al., 2005 — исходная шкала','https://doi.org/10.1002/ana.20611'),source('Iyer et al., 2009 — проверка шкалы и критерии','https://pmc.ncbi.nlm.nih.gov/articles/PMC2719522/')],
+ caution:'Если один компонент нельзя оценить, суммарный балл не выводится.',compute(v){
+  if(fourFields.some(f=>v[f.id]==='nt'))return {score:null,parts:[],note:'Не все компоненты удалось оценить.'};
+  return result(fourFields.map(f=>({label:f.label,points:Number(v[f.id])})),'Диапазон: 0–16 баллов.');
+ }});
 function defaults(id){const spec=specs.find(s=>s.id===id);if(!spec)throw new Error('Неизвестная шкала.');return Object.fromEntries(spec.fields.map(f=>[f.id,f.defaultValue??'']));}
 function evaluate(id,raw){const spec=specs.find(s=>s.id===id);if(!spec)throw new Error('Неизвестная шкала.');const v={},missing=[],invalid=[];for(const f of spec.fields){const value=raw[f.id];if(value===undefined||value===null||String(value).trim()===''){missing.push(f.label);continue;}if(f.type==='number'){const n=Number(value);if(!Number.isFinite(n)||n<f.min||n>f.max||(f.step===1&&!Number.isInteger(n))){invalid.push(f.label);continue;}v[f.id]=n;}else{const valueString=String(value);if(!f.options.some(o=>o[0]===valueString)){invalid.push(f.label);continue;}v[f.id]=valueString;}}if(missing.length||invalid.length)return {complete:false,missing,invalid};return {complete:true,...spec.compute(v)};}
 const api={specs,evaluate,defaults,newsComponents};root.ClinicalScales=api;if(typeof module!=='undefined')module.exports=api;
